@@ -78,7 +78,7 @@ Live review and collection send repository text to the configured service. Only 
 
 ## Development
 
-Use MoonBit `0.10.13+cbb11c36f` as pinned in [CI](.github/workflows/ci.yml). Use Node for the shipped bundle. The fixture checks use Python 3 with PyYAML and jsonschema. Start with `moon update` in a fresh installation.
+Use MoonBit `1.0.0-rc3+59b6157b9` as pinned in [CI](.github/workflows/ci.yml). Use Node for the shipped bundle. The fixture checks use Python 3 with PyYAML and jsonschema. Start with `moon update` in a fresh installation.
 
 ```sh
 moon check --target native

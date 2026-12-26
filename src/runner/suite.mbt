@@ -137,11 +137,11 @@ pub async fn make_case(
   let expect : Map[String, Json] = Map([])
   for rule, scope in snapshot.scope {
     let fields : Map[String, Json] = {
-      "paths": scope.paths.to_json(),
-      "context": scope.context.to_json(),
+      "paths": Json(scope.paths),
+      "context": Json(scope.context),
     }
     if outcomes.get(rule) is Some(outcome) {
-      fields["outcome"] = outcome.label().to_json()
+      fields["outcome"] = Json(outcome.label())
     }
     expect[rule] = Json::object(fields)
   }
@@ -155,7 +155,7 @@ pub async fn make_case(
     raise @core.GateError("Expected a cases file with a 'cases' array.")
   }
   entries.push({
-    "id": id.to_json(),
+    "id": Json(id),
     "base": json_ref(prepared.base),
     "head": json_ref(prepared.head),
     "expect": Json::object(expect),

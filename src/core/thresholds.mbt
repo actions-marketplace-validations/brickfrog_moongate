@@ -3,11 +3,11 @@
 /// Each required decisive run bounds both cutoffs from above. Their component-
 /// wise minima are therefore the strictest pair that could accept every one.
 /// If this pair still accepts a required review, every looser pair will too.
-pub struct ThresholdEvidence {
-  priv mut count : Int
-  priv mut limits : Thresholds
-  priv mut conflict : String?
-  priv reviews : Array[(String, ChoiceAnswer)]
+struct ThresholdEvidence {
+  mut count : Int
+  mut limits : Thresholds
+  mut conflict : String?
+  reviews : Array[(String, ChoiceAnswer)]
 }
 
 ///|
@@ -86,12 +86,12 @@ pub impl ToJson for ThresholdEvidence with fn to_json(self) {
     return Json::null()
   }
   if self.conflict() is Some(reason) {
-    Json::object({ "feasible": false, "conflict": reason.to_json() })
+    Json::object({ "feasible": false, "conflict": Json(reason) })
   } else {
     Json::object({
       "feasible": true,
-      "max_min_probability": self.limits.min_probability.to_json(),
-      "max_min_confidence": self.limits.min_confidence.to_json(),
+      "max_min_probability": Json(self.limits.min_probability),
+      "max_min_confidence": Json(self.limits.min_confidence),
     })
   }
 }

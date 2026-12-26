@@ -16,12 +16,13 @@ pub(all) struct ReplayReport {
 }
 
 ///|
+#derive(ToJson)
 priv struct Snapshot {
   scope : Map[String, @core.Scope]
   requests : Int
   bytes : Int
   errors : Array[String]
-} derive(ToJson)
+}
 
 ///|
 fn Plan::snapshot(self : Plan) -> Snapshot {
@@ -135,10 +136,10 @@ fn Totals::add(self : Totals, value : Snapshot) -> Unit {
 ///|
 fn Totals::json(self : Totals) -> Json {
   Json::object({
-    "applicable": self.applicable.to_json(),
-    "requests": self.requests.to_json(),
-    "bytes": self.bytes.to_double().to_json(),
-    "incomplete": self.incomplete.to_json(),
+    "applicable": Json(self.applicable),
+    "requests": Json(self.requests),
+    "bytes": Json(self.bytes.to_double()),
+    "incomplete": Json(self.incomplete),
   })
 }
 
@@ -235,7 +236,7 @@ pub async fn replay(
           "kind": "replay",
           "schema_version": 1,
           "exit_code": 2,
-          "errors": [error].to_json(),
+          "errors": Json([error]),
         }),
         exit_code: 2,
       }
@@ -425,15 +426,15 @@ async fn ReplaySummary::run_case(
     self.mismatches += 1
   }
   let row : Map[String, Json] = {
-    "id": entry.id.to_json(),
-    "base": base.to_json(),
-    "head": head.to_json(),
-    "merge_base": mb.to_json(),
+    "id": Json(entry.id),
+    "base": Json(base),
+    "head": Json(head),
+    "merge_base": Json(mb),
     "current": ToJson::to_json(current),
-    "asserted": (entry.expect is Some(_)).to_json(),
-    "mismatches": issues.to_json(),
-    "outcome_mismatches": missed.to_json(),
-    "outcomes": results.to_json(),
+    "asserted": Json(entry.expect is Some(_)),
+    "mismatches": Json(issues),
+    "outcome_mismatches": Json(missed),
+    "outcomes": Json(results),
   }
   out.write_string(
     "case \{entry.id}: \{request_count(current.requests)}, \{current.bytes} bytes",
@@ -449,7 +450,7 @@ async fn ReplaySummary::run_case(
       inputs.suite.runs,
       self.previous_scores,
     )
-    row["previous_outcomes"] = then.to_json()
+    row["previous_outcomes"] = Json(then)
     let run_changes = []
     for id, result in results {
       self.comparison.add(then[id], result)
@@ -463,13 +464,13 @@ async fn ReplaySummary::run_case(
         )
       }
     }
-    row["run_changes"] = run_changes.to_json()
+    row["run_changes"] = Json(run_changes)
     self.old.add(baseline)
     let changes = scope_diff(baseline.scope, current.scope)
     let different = !same_requests(before, prepared)
     row["previous"] = ToJson::to_json(baseline)
-    row["scope_changes"] = changes.to_json()
-    row["requests_changed"] = different.to_json()
+    row["scope_changes"] = Json(changes)
+    row["requests_changed"] = Json(different)
     if different {
       self.changed += 1
       out.write_string(
@@ -561,17 +562,17 @@ fn ReplaySummary::report(
     "kind": "replay",
     "cases": Json::array(rows),
     "config_ref": json_ref(config_ref),
-    "model": policy.model.to_json(),
+    "model": Json(policy.model),
     "current": total.json(),
-    "asserted": asserted.to_json(),
-    "mismatches": mismatches.to_json(),
-    "policy_mismatches": violations.to_json(),
-    "require_coverage": suite.require_coverage.to_json(),
-    "advisory_only": suite.advisory_only.to_json(),
-    "minimum_runs": suite.runs.to_json(),
-    "missing_answers": missing.to_json(),
-    "scores": scores.to_json(),
-    "exit_code": exit_code.to_json(),
+    "asserted": Json(asserted),
+    "mismatches": Json(mismatches),
+    "policy_mismatches": Json(violations),
+    "require_coverage": Json(suite.require_coverage),
+    "advisory_only": Json(suite.advisory_only),
+    "minimum_runs": Json(suite.runs),
+    "missing_answers": Json(missing),
+    "scores": Json(scores),
+    "exit_code": Json(exit_code),
     "errors": Json::array([]),
   }
   if prior is Some(previous) {
@@ -579,12 +580,12 @@ fn ReplaySummary::report(
     json["baseline_source"] = if against is Some(_) { "commit" } else { "file" }
     json["outcome_comparison"] = ToJson::to_json(comparison)
     json["run_comparison"] = ToJson::to_json(run_comparison)
-    json["previous_model"] = previous.model.to_json()
+    json["previous_model"] = Json(previous.model)
     json["previous"] = old.json()
-    json["previous_scores"] = previous_scores.to_json()
-    json["policy_changed"] = (previous != policy).to_json()
-    json["policy_changes"] = policy_changes.to_json()
-    json["changed_cases"] = changed.to_json()
+    json["previous_scores"] = Json(previous_scores)
+    json["policy_changed"] = Json(previous != policy)
+    json["policy_changes"] = Json(policy_changes)
+    json["changed_cases"] = Json(changed)
     out.write_string("Previous: \{old.describe()}\n")
     for id, score in previous_scores {
       score.describe(id, out)

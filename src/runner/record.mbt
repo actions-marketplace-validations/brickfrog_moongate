@@ -15,6 +15,7 @@ pub(all) struct RecordReport {
 }
 
 ///|
+#derive(ToJson)
 priv struct RecordingRequest {
   case_id : String
   sha256 : String
@@ -23,7 +24,7 @@ priv struct RecordingRequest {
   bytes : Int
   reused : Int
   needed : Int
-} derive(ToJson)
+}
 
 ///|
 priv struct RecordingPlan {
@@ -43,7 +44,7 @@ fn RecordingPlan::reserve(
   model : String,
   count : Int,
 ) -> Unit raise {
-  let mut per_run = 128 + json_bytes(model.to_json())
+  let mut per_run = 128 + json_bytes(Json(model))
   for id in batch.ids {
     per_run += id.length() + 320
   }
@@ -121,9 +122,9 @@ fn RecordingPlan::preview(
     return Json::object({
         "kind": "record_preview",
         "schema_version": 1,
-        "model": model.to_json(),
-        "requests": self.requests.to_json(),
-        "needed": self.needed.to_json(),
+        "model": Json(model),
+        "requests": Json(self.requests),
+        "needed": Json(self.needed),
       }).stringify() +
       "\n"
   }

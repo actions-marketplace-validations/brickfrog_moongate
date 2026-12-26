@@ -20,14 +20,14 @@ async fn test_replay(fixture : Fixture) -> Unit {
     "cases": [
       {
         "id": "code",
-        "base": base.to_json(),
-        "head": head.to_json(),
+        "base": Json(base),
+        "head": Json(head),
         "expect": expected,
       },
       {
         "id": "docs",
-        "base": head.to_json(),
-        "head": docs.to_json(),
+        "base": Json(head),
+        "head": Json(docs),
         "expect": Json::object({}),
       },
     ],
@@ -107,7 +107,7 @@ async fn test_replay(fixture : Fixture) -> Unit {
   let manifest : Json = {
     "version": 1,
     "cases": [
-      { "id": "compare", "base": base.to_json(), "head": head.to_json() },
+      { "id": "compare", "base": Json(base), "head": Json(head) },
     ],
   }
   repo.write("history.json", manifest.stringify())

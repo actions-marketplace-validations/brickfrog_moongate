@@ -1,15 +1,17 @@
 ///|
 /// One scored case can have several observations. Never let repetition inflate
 /// the number of independent examples, or hide a regression in a majority vote.
+#derive(ToJson)
 priv struct Observation {
   choice : String
   probability : Double
   confidence : Double
   decision : String
   reason : String?
-} derive(ToJson)
+}
 
 ///|
+#derive(ToJson)
 priv struct Assessment {
   expected : String
   sha256 : String?
@@ -17,17 +19,18 @@ priv struct Assessment {
   status : String
   unstable : Bool
   detail : String?
-} derive(ToJson)
+}
 
 ///|
 /// Never credit a new policy for an improvement if the baseline was missing
 /// responses, lacked the rule or could not prepare the evidence.
+#derive(ToJson)
 priv struct OutcomeComparison {
   mut compared : Int
   mut improved : Int
   mut regressed : Int
   mut unscored : Int
-} derive(ToJson)
+}
 
 ///|
 fn OutcomeComparison::add(
@@ -50,14 +53,16 @@ fn OutcomeComparison::add(
 ///|
 /// A cutoff edit can change individual decisions even when the example still
 /// fails overall. Pair by run number only within one shared recording.
+#derive(ToJson)
 priv struct RunComparison {
   mut compared : Int
   mut changed : Int
   mut improved : Int
   mut regressed : Int
-} derive(ToJson)
+}
 
 ///|
+#derive(ToJson)
 priv struct RunChange {
   rule : String
   run : Int
@@ -66,7 +71,7 @@ priv struct RunChange {
   expected : String
   probability : Double
   confidence : Double
-} derive(ToJson)
+}
 
 ///|
 fn RunComparison::add(
@@ -153,6 +158,7 @@ fn Assessment::describe(
 ///|
 /// Only fully scored cases contribute to the catch, interruption and review
 /// denominators. An unavailable example is always counted separately.
+#derive(ToJson)
 priv struct RuleScore {
   thresholds : @core.ThresholdEvidence
   mut selected : Int
@@ -172,7 +178,7 @@ priv struct RuleScore {
   mut review : Int
   mut sent_to_review : Int
   mut insufficient_evidence : Int
-} derive(ToJson)
+}
 
 ///|
 fn RuleScore::new() -> RuleScore {

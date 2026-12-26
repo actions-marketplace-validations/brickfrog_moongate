@@ -1,9 +1,10 @@
 ///|
 /// Rule severity. Only a `Blocking` violation can fail CI.
+#derive(Eq, Debug)
 pub(all) enum Severity {
   Advisory
   Blocking
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn Severity::label(self : Severity) -> String {
@@ -16,10 +17,11 @@ pub fn Severity::label(self : Severity) -> String {
 ///|
 /// Routing thresholds applied to a Choice answer. These are policy knobs, not
 /// measured accuracy guarantees.
+#derive(Eq, Debug)
 pub(all) struct Thresholds {
   min_probability : Double
   min_confidence : Double
-} derive(Eq, Debug)
+}
 
 ///|
 /// The three fixed Choice labels. Fixed labels keep model output from becoming
@@ -33,14 +35,16 @@ pub let label_compliant : String = "compliant"
 pub let label_insufficient : String = "insufficient_evidence"
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct Question {
   instructions : String
   violation : String
   compliant : String
   insufficient_evidence : String
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct Rule {
   id : String
   source : String?
@@ -51,25 +55,27 @@ pub(all) struct Rule {
   thresholds : Thresholds
   question : Question
   message : String
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct Config {
   version : Int
   model : String
   rules : Array[Rule]
-} derive(Eq, Debug)
+}
 
 ///|
 /// A validated Choice answer. Probabilities are retained exactly as returned;
 /// confidence is never computed locally.
+#derive(Eq, Debug)
 pub(all) struct ChoiceAnswer {
   choice : String
   p_violation : Double
   p_compliant : Double
   p_insufficient : Double
   confidence : Double
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ChoiceAnswer::probability_of(self : ChoiceAnswer, label : String) -> Double {
@@ -105,20 +111,22 @@ pub(all) struct JevResponse {
 
 ///|
 /// Policy outcome for one evaluated rule.
+#derive(Eq, Debug)
 pub(all) enum Decision {
   DecideCompliant
   DecideViolation
   DecideReview
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ResultStatus {
   StatusNotApplicable
   StatusCompliant
   StatusViolation
   StatusReview
   StatusError
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn ResultStatus::label(self : ResultStatus) -> String {
@@ -148,13 +156,14 @@ pub(all) struct RuleResult {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum Conclusion {
   ConcIncomplete
   ConcBlocked
   ConcAdvisory
   ConcPass
   ConcNotApplicable
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn Conclusion::label(self : Conclusion) -> String {
@@ -179,11 +188,12 @@ pub(all) struct Report {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OutputFormat {
   FormatText
   FormatJson
   FormatGithub
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn parse_format(text : String) -> OutputFormat raise {

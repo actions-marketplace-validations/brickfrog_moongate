@@ -2,8 +2,8 @@
 test "fit is exact over the boundaries of a small decision grid" {
   // All possible acceptance sets on this grid have a representative among
   // its valid upper endpoints. Enumerate them independently of the fitter.
-  let observations : Array[(Decision, ChoiceAnswer)] = []
-  let decisions : Array[Decision] = [
+  let observations : Array[(@core.Decision, @core.ChoiceAnswer)] = []
+  let decisions : Array[@core.Decision] = [
     DecideViolation,
     DecideCompliant,
     DecideReview,
@@ -11,12 +11,12 @@ test "fit is exact over the boundaries of a small decision grid" {
   for expected in decisions {
     for
       answer in [
-        answer_of(label_violation, 0.9, 0.6),
-        answer_of(label_compliant, 0.8, 0.9),
-        answer_of(label_compliant, 1.0, 1.0),
-        answer_of(label_violation, 0.5, 0.9),
-        answer_of(label_insufficient, 1.0, 1.0),
-        answer_of(label_violation, 0.8, 0.0),
+        answer_of(@core.label_violation, 0.9, 0.6),
+        answer_of(@core.label_compliant, 0.8, 0.9),
+        answer_of(@core.label_compliant, 1.0, 1.0),
+        answer_of(@core.label_violation, 0.5, 0.9),
+        answer_of(@core.label_insufficient, 1.0, 1.0),
+        answer_of(@core.label_violation, 0.8, 0.0),
       ] {
       observations.push((expected, answer))
     }
@@ -30,13 +30,13 @@ test "fit is exact over the boundaries of a small decision grid" {
   for a in observations {
     for b in observations {
       for c in observations {
-        let fit = ThresholdEvidence::new()
+        let fit = @core.ThresholdEvidence::new()
         let rows = [a, b, c]
         for i, row in rows {
           fit.add("change", i + 1, row.0, row.1)
         }
-        let valid = fn(rule : Rule) {
-          rows.all(fn(row) { decide(rule, row.1) == row.0 })
+        let valid = fn(rule : @core.Rule) {
+          rows.all(fn(row) { @core.decide(rule, row.1) == row.0 })
         }
         match fit.strictest() {
           Some(limits) => {
@@ -64,12 +64,12 @@ test "fit is exact over the boundaries of a small decision grid" {
 
 ///|
 test "a necessary review can conflict with two otherwise satisfiable decisions" {
-  let fit = ThresholdEvidence::new()
-  assert_true(fit.strictest() is None && fit.to_json() is Null)
-  fit.add("ambiguous", 2, DecideReview, answer_of(label_violation, 0.88, 0.81))
-  fit.add("mistake", 1, DecideViolation, answer_of(label_violation, 0.88, 0.98))
+  let fit = @core.ThresholdEvidence::new()
+  assert_true(fit.strictest() is None && Json(fit) is Null)
+  fit.add("ambiguous", 2, DecideReview, answer_of(@core.label_violation, 0.88, 0.81))
+  fit.add("mistake", 1, DecideViolation, answer_of(@core.label_violation, 0.88, 0.98))
   assert_true(fit.conflict() is None)
-  fit.add("fix", 1, DecideCompliant, answer_of(label_compliant, 1.0, 0.81))
+  fit.add("fix", 1, DecideCompliant, answer_of(@core.label_compliant, 1.0, 0.81))
   assert_true(fit.strictest() is None)
   assert_true(fit.conflict().unwrap().contains("'ambiguous' run 2"))
 }

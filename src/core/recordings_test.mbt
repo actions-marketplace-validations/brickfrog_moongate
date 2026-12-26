@@ -7,7 +7,7 @@ test "expected decisions are optional, explicit and separate from Jev labels" {
     #|    "two":{"paths":["x"],"outcome":"review"},
     #|    "three":{"paths":["x"],"outcome":"compliant"},
     #|    "four":{"paths":["x"]}}}]}
-  let suite = parse_suite(fixture, comparison=false)
+  let suite = @core.parse_suite(fixture, comparison=false)
   assert_true(suite.runs == 3 && suite.advisory_only && suite.has_outcomes())
   let expected = suite.cases[0].outcomes
   assert_true(expected["one"] == DecideViolation)
@@ -30,7 +30,7 @@ test "expected decisions are optional, explicit and separate from Jev labels" {
       ("\"runs\":3", "\"require_coverage\":false"),
       ("\"runs\":3", "\"$schema\":true"),
     ] {
-    try parse_suite(fixture.replace_all(old~, new~), comparison=false) catch {
+    try @core.parse_suite(fixture.replace_all(old~, new~), comparison=false) catch {
       _ => ()
     } noraise {
       _ => fail("Accepted invalid case option \{new}")
@@ -42,13 +42,13 @@ test "expected decisions are optional, explicit and separate from Jev labels" {
 let test_digest = "7b3cdec3c215b217cdc5363bf29a90ad19daa9dc02b29da1d82bc4d848d97fde"
 
 ///|
-fn test_response() -> JevResponse {
+fn test_response() -> @core.JevResponse {
   {
-    model: default_model,
+    model: @core.default_model,
     input_tokens: Some(14),
     answers: {
-      "one": answer_of(label_violation, 0.97, 0.94),
-      "two": answer_of(label_insufficient, 0.72, 0.31),
+      "one": answer_of(@core.label_violation, 0.97, 0.94),
+      "two": answer_of(@core.label_insufficient, 0.72, 0.31),
     },
   }
 }
@@ -60,25 +60,25 @@ test "recordings retain every observation and only decision data" {
     #|"answers":{"one":{"type":"choice","choice":"compliant","confidence":0.81,
     #|"probabilities":{"violation":0.1,"compliant":0.9,"insufficient_evidence":0.0},
     #|"explanation":"not persisted"}}}
-  let response = decode_response(live, ["one"])
-  let recordings : Recordings = {
+  let response = @core.decode_response(live, ["one"])
+  let recordings : @core.Recordings = {
     by_digest: Map([(test_digest, [response, response])]),
   }
   let text = recordings.render()
   assert_false(text.contains("persisted") || text.contains("other"))
-  let saved = parse_recordings(text)
+  let saved = @core.parse_recordings(text)
   let runs = saved.by_digest[test_digest]
   assert_true(runs.length() == 2 && runs[0].input_tokens == Some(15))
   assert_true(runs[1].answers["one"] == response.answers["one"])
   assert_true(saved.render() == text)
-  test_response().validate_batch(default_model, ["two", "one"])
+  test_response().validate_batch(@core.default_model, ["two", "one"])
 }
 
 ///|
 test "recordings reject malformed or mixed batches before use" {
-  let model = default_model
+  let model = @core.default_model
   let row = test_response()
-  let data : Recordings = { by_digest: Map([(test_digest, [row])]), }
+  let data : @core.Recordings = { by_digest: Map([(test_digest, [row])]), }
   let text = data.render()
   let invalid = [
     text.replace_all(old="\"version\": 1", new="\"version\": 2"),
@@ -100,7 +100,7 @@ test "recordings reject malformed or mixed batches before use" {
     "{\"version\":1,\"recordings\":{\"\{test_digest}\":[]}}",
   ]
   for value in invalid {
-    try parse_recordings(value) catch {
+    try @core.parse_recordings(value) catch {
       _ => ()
     } noraise {
       _ => fail("Accepted invalid recordings \{value}")
@@ -116,7 +116,7 @@ test "recordings reject malformed or mixed batches before use" {
       },
     ] {
     data.by_digest[test_digest].push(other)
-    try parse_recordings(data.render()) catch {
+    try @core.parse_recordings(data.render()) catch {
       _ => ()
     } noraise {
       _ => fail("Accepted repetitions with different models or IDs")

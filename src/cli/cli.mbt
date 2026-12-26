@@ -417,7 +417,7 @@ async fn run_record(matches : @argparse.Matches) -> Int {
   }
   let max_requests = match optional(matches, "max-requests") {
     Some(value) => {
-      let number = @string.parse_int(value, base=10) catch { _ => -1 }
+      let number = @string.parse_int(value, radix=10) catch { _ => -1 }
       if number < 0 || !value.iter().all(fn(c) { c >= '0' && c <= '9' }) {
         emit_err("--max-requests must be a nonnegative integer.\n")
         return 2

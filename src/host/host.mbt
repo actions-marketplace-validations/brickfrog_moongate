@@ -37,11 +37,12 @@ pub(all) struct HttpResponse {
 
 ///|
 /// What a path is, without following symlinks.
+#derive(Eq)
 pub(all) enum PathKind {
   Regular
   Other
   Missing
-} derive(Eq)
+}
 
 ///|
 /// The host services the runner needs, supplied by whichever backend the

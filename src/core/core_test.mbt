@@ -1,5 +1,5 @@
 ///|
-fn sample_rule(severity : Severity, thresholds : Thresholds) -> Rule {
+fn sample_rule(severity : @core.Severity, thresholds : @core.Thresholds) -> @core.Rule {
   {
     id: "r",
     source: None,
@@ -19,14 +19,14 @@ fn sample_rule(severity : Severity, thresholds : Thresholds) -> Rule {
 }
 
 ///|
-fn answer_of(choice : String, p : Double, confidence : Double) -> ChoiceAnswer {
+fn answer_of(choice : String, p : Double, confidence : Double) -> @core.ChoiceAnswer {
   let rest = (1.0 - p) / 2.0
   let mut v = rest
   let mut c = rest
   let mut u = rest
-  if choice == label_violation {
+  if choice == @core.label_violation {
     v = p
-  } else if choice == label_compliant {
+  } else if choice == @core.label_compliant {
     c = p
   } else {
     u = p
@@ -36,76 +36,76 @@ fn answer_of(choice : String, p : Double, confidence : Double) -> ChoiceAnswer {
 
 ///|
 test "a double-star component matches zero or more path components" {
-  assert_true(matches("src/**/*.mbt", "src/main.mbt"))
-  assert_true(matches("src/**/*.mbt", "src/a/b/main.mbt"))
-  assert_false(matches("src/**/*.mbt", "docs/main.mbt"))
-  assert_false(matches("src/*.mbt", "src/a/main.mbt"))
-  assert_true(matches("src/?.mbt", "src/a.mbt"))
-  assert_false(matches("src/?.mbt", "src/ab.mbt"))
-  assert_false(matches("src/**/*.mbt", "src/main.mbt.bak"))
+  assert_true(@core.matches("src/**/*.mbt", "src/main.mbt"))
+  assert_true(@core.matches("src/**/*.mbt", "src/a/b/main.mbt"))
+  assert_false(@core.matches("src/**/*.mbt", "docs/main.mbt"))
+  assert_false(@core.matches("src/*.mbt", "src/a/main.mbt"))
+  assert_true(@core.matches("src/?.mbt", "src/a.mbt"))
+  assert_false(@core.matches("src/?.mbt", "src/ab.mbt"))
+  assert_false(@core.matches("src/**/*.mbt", "src/main.mbt.bak"))
 }
 
 ///|
 test "exclusion removes an otherwise selected path" {
-  assert_true(selected(["src/**"], [], "src/a.py"))
-  assert_false(selected(["src/**"], ["src/gen/**"], "src/gen/a.py"))
-  assert_true(selected(["src/**"], ["src/gen/**"], "src/keep/a.py"))
+  assert_true(@core.selected(["src/**"], [], "src/a.py"))
+  assert_false(@core.selected(["src/**"], ["src/gen/**"], "src/gen/a.py"))
+  assert_true(@core.selected(["src/**"], ["src/gen/**"], "src/keep/a.py"))
 }
 
 ///|
 test "unsupported glob syntax is rejected instead of guessed at" {
   for pattern in ["", "/abs/x", "a/../b", "src/[a-z].mbt", "src/{a,b}.mbt", "src/a**/b", "src/a\\*.mbt"] {
-    try validate_pattern(pattern) catch {
+    try @core.validate_pattern(pattern) catch {
       _ => ()
     } noraise {
       _ => fail("expected '\{pattern}' to be rejected")
     }
   }
-  validate_pattern("src/**/*.mbt")
+  @core.validate_pattern("src/**/*.mbt")
 }
 
 ///|
 test "duplicate object keys are rejected rather than overwritten" {
-  try parse_strict("{\"a\": 1, \"a\": 2}", "test") |> ignore catch {
+  try @core.parse_strict("{\"a\": 1, \"a\": 2}", "test") |> ignore catch {
     _ => ()
   } noraise {
     _ => fail("expected duplicate key rejection")
   }
   // Escaped spellings of the same key still collide.
-  try parse_strict("{\"a\": 1, \"\\u0061\": 2}", "test") |> ignore catch {
+  try @core.parse_strict("{\"a\": 1, \"\\u0061\": 2}", "test") |> ignore catch {
     _ => ()
   } noraise {
     _ => fail("expected escaped duplicate key rejection")
   }
   // A repeated key in different objects is fine.
-  parse_strict("{\"x\": {\"a\": 1}, \"y\": {\"a\": 2}}", "test") |> ignore
+  @core.parse_strict("{\"x\": {\"a\": 1}, \"y\": {\"a\": 2}}", "test") |> ignore
   // A string value that looks like a key must not trigger a false positive.
-  parse_strict("{\"a\": \"b\", \"c\": \"a\"}", "test") |> ignore
+  @core.parse_strict("{\"a\": \"b\", \"c\": \"a\"}", "test") |> ignore
 }
 
 ///|
 test "a decisive answer clearing both thresholds decides the rule" {
   let rule = sample_rule(Advisory, { min_probability: 0.9, min_confidence: 0.8 })
-  assert_eq(decide(rule, answer_of(label_violation, 0.9, 0.8)), DecideViolation)
-  assert_eq(decide(rule, answer_of(label_compliant, 0.95, 0.9)), DecideCompliant)
+  assert_eq(@core.decide(rule, answer_of(@core.label_violation, 0.9, 0.8)), DecideViolation)
+  assert_eq(@core.decide(rule, answer_of(@core.label_compliant, 0.95, 0.9)), DecideCompliant)
 }
 
 ///|
 test "answers below either threshold route to review" {
   let rule = sample_rule(Advisory, { min_probability: 0.9, min_confidence: 0.8 })
-  assert_eq(decide(rule, answer_of(label_violation, 0.89, 0.99)), DecideReview)
-  assert_eq(decide(rule, answer_of(label_violation, 0.99, 0.79)), DecideReview)
-  assert_eq(decide(rule, answer_of(label_compliant, 0.89, 0.99)), DecideReview)
+  assert_eq(@core.decide(rule, answer_of(@core.label_violation, 0.89, 0.99)), DecideReview)
+  assert_eq(@core.decide(rule, answer_of(@core.label_violation, 0.99, 0.79)), DecideReview)
+  assert_eq(@core.decide(rule, answer_of(@core.label_compliant, 0.89, 0.99)), DecideReview)
 }
 
 ///|
 test "insufficient evidence is never compliance" {
   let rule = sample_rule(Advisory, { min_probability: 0.6, min_confidence: 0.1 })
-  assert_eq(decide(rule, answer_of(label_insufficient, 0.99, 0.99)), DecideReview)
+  assert_eq(@core.decide(rule, answer_of(@core.label_insufficient, 0.99, 0.99)), DecideReview)
 }
 
 ///|
-fn result_of(status : ResultStatus, severity : Severity) -> RuleResult {
+fn result_of(status : @core.ResultStatus, severity : @core.Severity) -> @core.RuleResult {
   {
     id: "r",
     status,
@@ -121,15 +121,15 @@ fn result_of(status : ResultStatus, severity : Severity) -> RuleResult {
 
 ///|
 fn report_of(
-  results : Array[RuleResult],
+  results : Array[@core.RuleResult],
   errors : Array[String],
-) -> Report {
+) -> @core.Report {
   {
     base: None,
     head: None,
     merge_base: None,
     config_ref: None,
-    requested_model: default_model,
+    requested_model: @core.default_model,
     results,
     errors,
   }
@@ -192,12 +192,12 @@ test "a rule that could not be evaluated is judged by its own severity" {
 ///|
 test "annotation escaping cannot emit a second workflow command" {
   let hostile = "a\nb::error::boom%s\rc"
-  let escaped = escape_annotation_data(hostile)
+  let escaped = @core.escape_annotation_data(hostile)
   assert_false(escaped.contains("\n"))
   assert_false(escaped.contains("\r"))
   assert_true(escaped.contains("%0A"))
   assert_true(escaped.contains("%25"))
-  let property = escape_annotation_property("a:b,c")
+  let property = @core.escape_annotation_property("a:b,c")
   assert_eq(property, "a%3Ab%2Cc")
 }
 
@@ -207,7 +207,7 @@ test "a blocking rule must state its own thresholds" {
     #|{"version":1,"rules":[{"id":"a","severity":"blocking","globs":["src/**"],
     #|"question":{"type":"choice","instructions":"i","criteria":{"violation":"v",
     #|"compliant":"c","insufficient_evidence":"u"}},"message":"m"}]}
-  try parse_config(text) |> ignore catch {
+  try @core.parse_config(text) |> ignore catch {
     _ => ()
   } noraise {
     _ => fail("expected missing thresholds to be rejected")
@@ -220,11 +220,11 @@ test "an advisory rule without thresholds gets the documented defaults" {
     #|{"version":1,"rules":[{"id":"a","globs":["src/**"],
     #|"question":{"type":"choice","instructions":"i","criteria":{"violation":"v",
     #|"compliant":"c","insufficient_evidence":"u"}},"message":"m"}]}
-  let config = parse_config(text)
-  assert_eq(config.model, default_model)
+  let config = @core.parse_config(text)
+  assert_eq(config.model, @core.default_model)
   assert_eq(config.rules[0].severity, Advisory)
-  assert_eq(config.rules[0].thresholds.min_probability, default_min_probability)
-  assert_eq(config.rules[0].thresholds.min_confidence, default_min_confidence)
+  assert_eq(config.rules[0].thresholds.min_probability, @core.default_min_probability)
+  assert_eq(config.rules[0].thresholds.min_confidence, @core.default_min_confidence)
 }
 
 ///|
@@ -233,10 +233,10 @@ test "a response must answer exactly the asked questions" {
     #|{"model":"jev-1.13.0","usage":{"input_tokens":3},"answers":{"a":{"type":"choice",
     #|"choice":"violation","probabilities":{"violation":0.9,"compliant":0.05,
     #|"insufficient_evidence":0.05},"confidence":0.8}}}
-  let decoded = decode_response(body, ["a"])
+  let decoded = @core.decode_response(body, ["a"])
   assert_eq(decoded.model, "jev-1.13.0")
-  assert_eq(decoded.answers["a"].choice, label_violation)
-  try decode_response(body, ["a", "b"]) |> ignore catch {
+  assert_eq(decoded.answers["a"].choice, @core.label_violation)
+  try @core.decode_response(body, ["a", "b"]) |> ignore catch {
     _ => ()
   } noraise {
     _ => fail("expected a missing answer to be rejected")
@@ -249,7 +249,7 @@ test "a chosen label must hold a maximal probability" {
     #|{"model":"m","usage":{},"answers":{"a":{"type":"choice","choice":"compliant",
     #|"probabilities":{"violation":0.8,"compliant":0.1,"insufficient_evidence":0.1},
     #|"confidence":0.9}}}
-  try decode_response(body, ["a"]) |> ignore catch {
+  try @core.decode_response(body, ["a"]) |> ignore catch {
     _ => ()
   } noraise {
     _ => fail("expected a non-maximal choice to be rejected")
@@ -270,19 +270,19 @@ test "nesting deeper than the limit is rejected before parsing" {
   }
 
   // The limit itself is accepted; one level past it is not.
-  parse_strict(nest(max_json_depth), "test") |> ignore
+  @core.parse_strict(nest(@core.max_json_depth), "test") |> ignore
   let mut rejected = false
-  try parse_strict(nest(max_json_depth + 1), "test") |> ignore catch {
+  try @core.parse_strict(nest(@core.max_json_depth + 1), "test") |> ignore catch {
     _ => rejected = true
   }
   assert_true(rejected)
   // Brackets inside a string are text, not structure.
   let bracketed = "{\"a\": \"[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[\"}"
-  parse_strict(bracketed, "test") |> ignore
+  @core.parse_strict(bracketed, "test") |> ignore
   // An escaped quote must not end the string early, which would make the
   // brackets after it look like real nesting.
   let escaped = "{\"a\": \"x\\\"[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[\"}"
-  parse_strict(escaped, "test") |> ignore
+  @core.parse_strict(escaped, "test") |> ignore
 }
 
 ///|
@@ -290,14 +290,14 @@ test "an annotation states the runner's verdict, not just the model's choice" {
   // A compliant answer under threshold is a review; the annotation must not
   // read like agreement, and a violation annotation must not read like one
   // the runner accepted when it did not.
-  let answer : ChoiceAnswer = {
+  let answer : @core.ChoiceAnswer = {
     choice: "compliant",
     p_violation: 0.13,
     p_compliant: 0.87,
     p_insufficient: 0.0,
     confidence: 0.8,
   }
-  let below : RuleResult = {
+  let below : @core.RuleResult = {
     id: "r",
     status: StatusReview,
     severity: Advisory,
@@ -308,12 +308,12 @@ test "an annotation states the runner's verdict, not just the model's choice" {
     answer: Some(answer),
     detail: None,
   }
-  let text = render_report(report_of([below], []), FormatGithub)
+  let text = @core.render_report(report_of([below], []), FormatGithub)
   assert_true(text.contains("[needs review]"))
   assert_true(text.contains("choice=compliant"))
   assert_true(text.has_prefix("::warning"))
   let confirmed = { ..below, status: StatusViolation }
-  let confirmed_text = render_report(report_of([confirmed], []), FormatGithub)
+  let confirmed_text = @core.render_report(report_of([confirmed], []), FormatGithub)
   assert_true(confirmed_text.contains("[violation]"))
   assert_false(confirmed_text.contains("[needs review]"))
 }

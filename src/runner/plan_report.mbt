@@ -42,14 +42,14 @@ pub fn Plan::render_json(
         "id": Json::string(rule.id),
         "severity": Json::string(rule.severity.label()),
         "status": Json::string(item.route.label()),
-        "paths": item.paths.to_json(),
+        "paths": Json(item.paths),
         "context": if item.route is Skip {
           Json::array([])
         } else {
-          rule.context.to_json()
+          Json(rule.context)
         },
         "batch": match item.route {
-          Ready(index) => (index + 1).to_json()
+          Ready(index) => Json(index + 1)
           _ => Json::null()
         },
         "detail": match item.route {
@@ -62,10 +62,10 @@ pub fn Plan::render_json(
   let requests : Array[Json] = []
   for index, batch in self.batches {
     let summary : Map[String, Json] = {
-      "batch": (index + 1).to_json(),
-      "rules": batch.ids.to_json(),
-      "bytes": batch.bytes.to_json(),
-      "sha256": batch.digest().to_json(),
+      "batch": Json(index + 1),
+      "rules": Json(batch.ids),
+      "bytes": Json(batch.bytes),
+      "sha256": Json(batch.digest()),
     }
     if include_requests {
       summary["body"] = Json::string(batch.body)
@@ -79,13 +79,13 @@ pub fn Plan::render_json(
     "head": json_ref(self.head),
     "merge_base": json_ref(self.merge_base),
     "config_ref": json_ref(self.config_ref),
-    "requested_model": self.model.to_json(),
-    "max_request_bytes": max_request_bytes.to_json(),
+    "requested_model": Json(self.model),
+    "max_request_bytes": Json(max_request_bytes),
     "rules": Json::array(rules),
-    "unmatched_paths": self.unmatched.to_json(),
+    "unmatched_paths": Json(self.unmatched),
     "requests": Json::array(requests),
-    "errors": self.errors.to_json(),
-    "exit_code": self.exit_code().to_json(),
+    "errors": Json(self.errors),
+    "exit_code": Json(self.exit_code()),
   }).stringify() +
   "\n"
 }

@@ -44,9 +44,9 @@ fn JevResponse::recording(self : JevResponse) -> Json {
   for id, answer in self.answers {
     answers[id] = answer.to_json_value()
   }
-  let row : Map[String, Json] = { "model": self.model.to_json() }
+  let row : Map[String, Json] = { "model": Json(self.model) }
   if self.input_tokens is Some(n) {
-    row["input_tokens"] = n.to_json()
+    row["input_tokens"] = Json(n)
   }
   row["answers"] = Json::object(answers)
   Json::object(row)
@@ -63,7 +63,7 @@ pub fn Recordings::render(self : Recordings) -> String {
     if i > 0 {
       out.write_string(",")
     }
-    out.write_string("\n    \{digest.to_json().stringify()}: [")
+    out.write_string("\n    \{Json(digest).stringify()}: [")
     for j, response in self.by_digest[digest] {
       if j > 0 {
         out.write_string(",")

@@ -1,16 +1,16 @@
 ///|
 /// A plan contains only local Git and policy data. No credentials are needed
 /// to prepare it. Serialized bodies stay private unless explicitly requested.
-pub struct Plan {
-  priv mut base : String?
-  priv mut head : String?
-  priv mut merge_base : String?
-  priv mut config_ref : String?
-  priv mut model : String
-  priv items : Array[PlannedRule]
-  priv batches : Array[Batch]
-  priv unmatched : Array[String]
-  priv errors : Array[String]
+struct Plan {
+  mut base : String?
+  mut head : String?
+  mut merge_base : String?
+  mut config_ref : String?
+  mut model : String
+  items : Array[PlannedRule]
+  batches : Array[Batch]
+  unmatched : Array[String]
+  errors : Array[String]
 }
 
 ///|

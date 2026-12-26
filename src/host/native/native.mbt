@@ -37,7 +37,8 @@ async fn post_json(
   timeout_ms~ : Int,
   max_response_bytes~ : Int,
 ) -> @host.HttpResponse raise {
-  @async.with_timeout(timeout_ms, async fn() {
+  let error = @host.HostError("Evaluation request timed out.")
+  @async.with_timeout(timeout_ms, error~, async fn() {
     let table : Map[@http.CaseInsensitiveString, String] = Map([])
     for header in headers {
       table[@http.CaseInsensitiveString(header.0)] = header.1

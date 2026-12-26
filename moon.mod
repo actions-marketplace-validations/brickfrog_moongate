@@ -3,8 +3,8 @@ name = "brickfrog/moongate"
 version = "0.2.0"
 
 import {
-  "moonbitlang/async@0.21.2",
-  "moonbitlang/x@0.5.1",
+  "moonbitlang/async@0.22.5",
+  "moonbitlang/x@0.5.5",
 }
 
 description = "Test review policies against Git history and recorded TypeSafe Jev decisions"

@@ -36,7 +36,7 @@ jobs:
       - name: Install the MoonBit toolchain
         run: |
           set -euo pipefail
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- 0.10.13+cbb11c36f
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- 1.0.0-rc3+59b6157b9
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
 
       - name: Fetch the module registry

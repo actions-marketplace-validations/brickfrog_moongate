@@ -25,8 +25,8 @@ async fn test_record(fixture : Fixture) -> Unit {
   let scope = field(entry, "expect")
   check(
     "capture pins refs, labels only requested rules and includes no source",
-    field(entry, "base") == base.to_json() &&
-    field(entry, "head") == head.to_json() &&
+    field(entry, "base") == Json(base) &&
+    field(entry, "head") == Json(head) &&
     field(field(scope, id), "outcome") == Json::string("violation") &&
     field(field(scope, "second"), "outcome") == Json::string("review") &&
     field(field(scope, "unlabeled"), "outcome") is Null &&
@@ -310,7 +310,7 @@ async fn test_record(fixture : Fixture) -> Unit {
     field(runs, "changed") == Json::number(1) &&
     field(runs, "regressed") == Json::number(1) &&
     changed.length() == 1 &&
-    field(changed[0], "rule") == id.to_json() &&
+    field(changed[0], "rule") == Json(id) &&
     field(changed[0], "run") == Json::number(2) &&
     field(changed[0], "previous") == Json::string("violation") &&
     field(changed[0], "current") == Json::string("review"),

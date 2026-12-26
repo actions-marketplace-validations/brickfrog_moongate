@@ -34,11 +34,9 @@ async fn main {
   let fixture = Fixture::new()
   @async.with_task_group(group => {
     fixture.start(group)
-    group.add_defer(() => cleanup())
+    group.add_defer(() => @async.protect_from_cancel(cleanup))
     run_scenarios(fixture)
-    group.return_immediately(()) catch {
-      _ => ()
-    }
+    group.return_immediately(())
   })
   @stdio.stdout.write("passed \{passed.val} checks\n")
   for failure in failures {

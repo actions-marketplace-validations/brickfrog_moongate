@@ -1,9 +1,10 @@
 ///|
 /// The scope of one complete question, independent of file ordering.
+#derive(Eq, ToJson)
 pub(all) struct Scope {
   paths : Array[String]
   context : Array[String]
-} derive(Eq, ToJson)
+}
 
 ///|
 pub(all) struct ReplayCase {
