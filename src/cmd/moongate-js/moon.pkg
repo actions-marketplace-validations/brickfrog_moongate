@@ -2,10 +2,13 @@ import {
   "brickfrog/moongate/cli",
   "brickfrog/moongate/host",
   // `async fn main` needs this at run time. The compiler reports it as unused,
-  // but without it the JS bundle builds and then panics on start.
+  // but without it the JS bundle builds and then panics on start. That is why
+  // `unused_package` is off below.
   "moonbitlang/async",
   "brickfrog/moongate/host/js",
 }
+
+warnings = "-unused_package"
 
 supported_targets = "+js"
 

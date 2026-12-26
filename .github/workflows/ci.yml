@@ -44,8 +44,9 @@ jobs:
 
       - name: Check
         run: |
-          moon check --target native
-          moon check --target js
+          moon fmt --check
+          moon check --deny-warn --target native
+          moon check --deny-warn --target js
 
       - name: Unit tests
         run: |

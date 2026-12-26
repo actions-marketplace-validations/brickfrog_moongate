@@ -1,7 +1,6 @@
 import {
   "brickfrog/moongate/cli",
   "brickfrog/moongate/host",
-  "moonbitlang/async",
   "brickfrog/moongate/host/native",
 }
 
