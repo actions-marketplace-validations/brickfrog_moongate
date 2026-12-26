@@ -1,6 +1,6 @@
 ///|
 /// Report schema version emitted in JSON output.
-pub let report_schema_version : Int = 1
+pub let report_schema_version : Int32 = 1
 
 ///|
 pub fn render_report(report : Report, format : OutputFormat) -> String {
@@ -161,7 +161,8 @@ fn render_json(report : Report) -> String {
     "exit_code": Json::number(report.exit_code().to_double()),
     "results": Json::array(results),
     "errors": Json::array(errors),
-  }).stringify() + "\n"
+  }).stringify() +
+  "\n"
 }
 
 ///|
@@ -273,7 +274,7 @@ fn render_github(report : Report) -> String {
 ///|
 /// Renders the `validate` outcome.
 pub fn render_validation(
-  rule_count : Int?,
+  rule_count : Int32?,
   errors : Array[String],
   format : OutputFormat,
 ) -> String {
@@ -291,7 +292,8 @@ pub fn render_validation(
           None => Json::null()
         },
         "errors": Json::array(items),
-      }).stringify() + "\n"
+      }).stringify() +
+      "\n"
     }
     FormatText =>
       match rule_count {

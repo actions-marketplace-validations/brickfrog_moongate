@@ -66,10 +66,25 @@ test "fit is exact over the boundaries of a small decision grid" {
 test "a necessary review can conflict with two otherwise satisfiable decisions" {
   let fit = @core.ThresholdEvidence::new()
   assert_true(fit.strictest() is None && Json(fit) is Null)
-  fit.add("ambiguous", 2, DecideReview, answer_of(@core.label_violation, 0.88, 0.81))
-  fit.add("mistake", 1, DecideViolation, answer_of(@core.label_violation, 0.88, 0.98))
+  fit.add(
+    "ambiguous",
+    2,
+    DecideReview,
+    answer_of(@core.label_violation, 0.88, 0.81),
+  )
+  fit.add(
+    "mistake",
+    1,
+    DecideViolation,
+    answer_of(@core.label_violation, 0.88, 0.98),
+  )
   assert_true(fit.conflict() is None)
-  fit.add("fix", 1, DecideCompliant, answer_of(@core.label_compliant, 1.0, 0.81))
+  fit.add(
+    "fix",
+    1,
+    DecideCompliant,
+    answer_of(@core.label_compliant, 1.0, 0.81),
+  )
   assert_true(fit.strictest() is None)
   assert_true(fit.conflict().unwrap().contains("'ambiguous' run 2"))
 }

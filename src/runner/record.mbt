@@ -4,7 +4,7 @@ pub(all) struct RecordOptions {
   config_path : String
   config_ref : String?
   reuse_path : String?
-  max_requests : Int?
+  max_requests : Int32?
   json_preview : Bool
 }
 
@@ -21,9 +21,9 @@ priv struct RecordingRequest {
   sha256 : String
   rules : Array[String]
   scope : @core.Scope
-  bytes : Int
-  reused : Int
-  needed : Int
+  bytes : Int32
+  reused : Int32
+  needed : Int32
 }
 
 ///|
@@ -31,8 +31,8 @@ priv struct RecordingPlan {
   requests : Array[RecordingRequest]
   digests : Map[String, Unit]
   pending : Array[(Batch, RecordingRequest)]
-  mut needed : Int
-  mut output_budget : Int
+  mut needed : Int32
+  mut output_budget : Int32
 }
 
 ///|
@@ -42,7 +42,7 @@ fn RecordingPlan::reserve(
   self : RecordingPlan,
   batch : Batch,
   model : String,
-  count : Int,
+  count : Int32,
 ) -> Unit raise {
   let mut per_run = 128 + json_bytes(Json(model))
   for id in batch.ids {
@@ -63,7 +63,7 @@ fn RecordingPlan::add_case(
   entry : @core.ReplayCase,
   prepared : Plan,
   answers : @core.Recordings,
-  runs : Int,
+  runs : Int32,
   save_body : Bool,
 ) -> Unit raise {
   let snapshot = prepared.snapshot()

@@ -101,7 +101,7 @@ pub async fn read_local_config(path : String) -> String {
 async fn read_local_text(
   path : String,
   what : String,
-  limit? : Int = @core.max_config_bytes,
+  limit~ : Int32 = @core.max_config_bytes,
 ) -> String {
   let kind = (@host.current().path_kind)(path)
   if kind is @host.Missing {

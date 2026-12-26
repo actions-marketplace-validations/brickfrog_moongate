@@ -1,6 +1,6 @@
 ///|
 /// Maximum accepted JSON nesting depth for every untrusted JSON input.
-pub let max_json_depth : Int = 32
+pub let max_json_depth : Int32 = 32
 
 ///|
 /// Parses JSON with a bounded depth and rejects duplicate object keys.
@@ -13,7 +13,7 @@ pub fn parse_strict(text : String, what : String) -> Json raise {
   // recursive parser would already be deep in the C stack by the time it
   // reported the limit, and its `max_nesting_depth` label is deprecated.
   check_depth(text, what)
-  let value = try @json.parse(text) catch {
+  let value = @json.parse(text) catch {
     err =>
       raise GateError("Invalid \{what} JSON: \{sanitize_line(err.to_string())}")
   }
@@ -114,7 +114,7 @@ pub fn check_unique_keys(text : String, what : String) -> Unit raise {
 ///|
 /// Returns the index just past the closing quote of the string starting at
 /// `start` (which must be the opening quote).
-fn scan_string_end(cs : Array[Char], start : Int) -> Int {
+fn scan_string_end(cs : Array[Char], start : Int32) -> Int32 {
   let n = cs.length()
   let mut i = start + 1
   while i < n {

@@ -16,7 +16,7 @@ let dummy_key : String = "test-key-do-not-log"
 let failures : Array[String] = []
 
 ///|
-let passed : Ref[Int] = { val: 0 }
+let passed : Ref[Int32] = { val: 0, }
 
 ///|
 /// Records one assertion.
@@ -53,7 +53,7 @@ struct Recorded {
 
 ///|
 struct Queued {
-  status : Int
+  status : Int32
   body : String
   headers : Array[(String, String)]
 }
@@ -68,7 +68,7 @@ struct Fixture {
 
 ///|
 fn Fixture::new() -> Fixture {
-  { requests: [], responses: [], origin: "" }
+  { requests: [], responses: [], origin: "", }
 }
 
 ///|
@@ -76,17 +76,17 @@ fn Fixture::new() -> Fixture {
 fn Fixture::queue(
   self : Fixture,
   body : String,
-  status~ : Int = 200,
+  status~ : Int32 = 200,
   headers~ : Array[(String, String)] = [],
 ) -> Unit {
-  self.responses.push({ status, body, headers })
+  self.responses.push({ status, body, headers, })
 }
 
 ///|
 fn Fixture::queue_json(
   self : Fixture,
   body : Json,
-  status~ : Int = 200,
+  status~ : Int32 = 200,
   headers~ : Array[(String, String)] = [],
 ) -> Unit {
   self.queue(body.stringify(), status~, headers~)
@@ -103,7 +103,7 @@ fn Fixture::last(self : Fixture) -> Recorded raise {
 
 ///|
 /// Parses a decimal byte count. Any other spelling means no body.
-fn parse_digits(text : String) -> Int {
+fn parse_digits(text : String) -> Int32 {
   let mut total = 0
   for ch in text {
     if ch < '0' || ch > '9' {
@@ -118,7 +118,7 @@ fn parse_digits(text : String) -> Int {
 }
 
 ///|
-fn reason_phrase(status : Int) -> String {
+fn reason_phrase(status : Int32) -> String {
   match status {
     200 => "OK"
     302 => "Found"
@@ -162,7 +162,11 @@ async fn Fixture::serve_one(self : Fixture, conn : @socket.Tcp) -> Unit {
     let value = pieces[1:]
       .iter()
       .fold(init="", fn(acc, piece) {
-        if acc.is_empty() { piece } else { acc + ":" + piece }
+        if acc.is_empty() {
+          piece
+        } else {
+          acc + ":" + piece
+        }
       })
       .trim(chars=" \t")
       .to_owned()
@@ -173,15 +177,11 @@ async fn Fixture::serve_one(self : Fixture, conn : @socket.Tcp) -> Unit {
     }
   }
   let raw = if length > 0 { conn.read_exactly(length) } else { b"" }
-  let text = @utf8.decode(raw[:]) catch {
-    _ => ""
-  }
-  let body = @json.parse(text) catch {
-    _ => Json::string(text)
-  }
-  self.requests.push({ verb, path, auth, body, raw_body: text })
+  let text = @utf8.decode(raw[:]) catch { _ => "" }
+  let body = @json.parse(text) catch { _ => Json::string(text) }
+  self.requests.push({ verb, path, auth, body, raw_body: text, })
   let reply = if self.responses.is_empty() {
-    { status: 500, body: "{\"error\":\"no fixture queued\"}", headers: [] }
+    { status: 500, body: "{\"error\":\"no fixture queued\"}", headers: [], }
   } else {
     self.responses.remove(0)
   }
@@ -212,13 +212,12 @@ async fn Fixture::start(self : Fixture, group : @async.TaskGroup[Unit]) -> Unit 
   )
   self.origin = "http://127.0.0.1:\{server.addr.port()}"
   group.add_defer(() => server.close())
-  group.spawn_bg(no_wait=true, allow_failure=true, () => server.run_forever(
-    allow_failure=true,
-    (conn, _) => {
+  group.spawn_bg(no_wait=true, allow_failure=true, () => {
+    server.run_forever(allow_failure=true, (conn, _) => {
       defer conn.close()
       self.serve_one(conn)
-    },
-  ))
+    })
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -227,7 +226,7 @@ async fn Fixture::start(self : Fixture, group : @async.TaskGroup[Unit]) -> Unit 
 
 ///|
 struct Proc {
-  code : Int
+  code : Int32
   stdout : String
   stderr : String
 }
@@ -253,7 +252,7 @@ async fn run_process(
   args : Array[String],
   cwd : String,
   env : Map[String, String],
-) -> Proc raise {
+) -> Proc {
   let output = @shell.Cmd(
     program,
     args,
@@ -263,7 +262,11 @@ async fn run_process(
     stdout=Capture,
     stderr=Capture,
   ).output(timeout_ms=120000, max_output_bytes=8 * 1024 * 1024)
-  { code: output.exit_code(), stdout: output.stdout(), stderr: output.stderr() }
+  {
+    code: output.exit_code(),
+    stdout: output.stdout(),
+    stderr: output.stderr(),
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -280,7 +283,7 @@ struct Repo {
 let temp_dirs : Array[String] = []
 
 ///|
-async fn new_repo() -> Repo raise {
+async fn new_repo() -> Repo {
   let path = @fs.tmpdir(prefix="moongate-it-")
   temp_dirs.push(path)
   let repo = Repo::{ path, }
@@ -289,7 +292,7 @@ async fn new_repo() -> Repo raise {
 }
 
 ///|
-async fn Repo::git(self : Repo, args : Array[String]) -> String raise {
+async fn Repo::git(self : Repo, args : Array[String]) -> String {
   let env = base_env()
   env["GIT_AUTHOR_NAME"] = "Test"
   env["GIT_AUTHOR_EMAIL"] = "test@example.com"
@@ -313,16 +316,12 @@ fn dirname(path : String) -> String {
 }
 
 ///|
-async fn Repo::write(self : Repo, rel : String, content : String) -> Unit raise {
+async fn Repo::write(self : Repo, rel : String, content : String) -> Unit {
   self.write_bytes(rel, @utf8.encode(content))
 }
 
 ///|
-async fn Repo::write_bytes(
-  self : Repo,
-  rel : String,
-  content : Bytes,
-) -> Unit raise {
+async fn Repo::write_bytes(self : Repo, rel : String, content : Bytes) -> Unit {
   let full = "\{self.path}/\{rel}"
   let parent = dirname(full)
   if parent != "" {
@@ -334,17 +333,17 @@ async fn Repo::write_bytes(
 }
 
 ///|
-async fn Repo::remove(self : Repo, rel : String) -> Unit raise {
+async fn Repo::remove(self : Repo, rel : String) -> Unit {
   @fs.remove("\{self.path}/\{rel}")
 }
 
 ///|
-async fn Repo::symlink(self : Repo, target : String, rel : String) -> Unit raise {
+async fn Repo::symlink(self : Repo, target : String, rel : String) -> Unit {
   @fs.symlink(target~, "\{self.path}/\{rel}")
 }
 
 ///|
-async fn Repo::commit(self : Repo, message : String) -> String raise {
+async fn Repo::commit(self : Repo, message : String) -> String {
   self.git(["add", "-A"]) |> ignore
   self.git(["commit", "-q", "-m", message]) |> ignore
   self.git(["rev-parse", "HEAD"]).trim(chars="\n").to_owned()
@@ -357,7 +356,7 @@ async fn Repo::commit(self : Repo, message : String) -> String raise {
 ///|
 /// Program under test and any fixed leading arguments, so the same scenarios
 /// can drive the native binary and `node dist/index.js`.
-let binary : Ref[String] = { val: "" }
+let binary : Ref[String] = { val: "", }
 
 ///|
 let binary_prefix : Array[String] = []
@@ -369,7 +368,7 @@ async fn run_cli(
   args : Array[String],
   base_url~ : String? = None,
   key~ : String? = Some(dummy_key),
-) -> Proc raise {
+) -> Proc {
   let env = base_env()
   match key {
     Some(value) => env["TYPESAFE_API_KEY"] = value
@@ -387,7 +386,7 @@ async fn run_cli(
 }
 
 ///|
-fn expect_exit(name : String, proc : Proc, code : Int) -> Unit {
+fn expect_exit(name : String, proc : Proc, code : Int32) -> Unit {
   check(
     name,
     proc.code == code,
@@ -491,9 +490,11 @@ fn rule(overrides : Array[(String, Json)]) -> Json {
     (
       "thresholds",
       Json::object(
-        Map([("min_probability", 0.9), ("min_confidence", 0.8)].map(fn(pair) {
-          (pair.0, Json::number(pair.1))
-        })),
+        Map(
+          [("min_probability", 0.9), ("min_confidence", 0.8)].map(fn(pair) {
+            (pair.0, Json::number(pair.1))
+          }),
+        ),
       ),
     ),
     (
@@ -559,7 +560,11 @@ fn config(rules : Array[Json]) -> String {
 // ---------------------------------------------------------------------------
 
 ///|
-fn answer(choice : String, probs : Array[(String, Double)], confidence : Double) -> Json {
+fn answer(
+  choice : String,
+  probs : Array[(String, Double)],
+  confidence : Double,
+) -> Json {
   Json::object(
     Map([
       ("type", Json::string("choice")),
@@ -586,7 +591,10 @@ fn decisive(choice : String) -> Json {
 }
 
 ///|
-fn response(answers : Array[(String, Json)], model~ : String = "jev-1.13.0") -> Json {
+fn response(
+  answers : Array[(String, Json)],
+  model~ : String = "jev-1.13.0",
+) -> Json {
   Json::object(
     Map([
       ("model", Json::string(model)),

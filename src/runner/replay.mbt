@@ -12,15 +12,15 @@ pub(all) struct ReplayOptions {
 pub(all) struct ReplayReport {
   text : String
   json : Json
-  exit_code : Int
+  exit_code : Int32
 }
 
 ///|
 #derive(ToJson)
 priv struct Snapshot {
   scope : Map[String, @core.Scope]
-  requests : Int
-  bytes : Int
+  requests : Int32
+  bytes : Int32
   errors : Array[String]
 }
 
@@ -101,14 +101,14 @@ fn same_requests(a : Plan, b : Plan) -> Bool {
 
 ///|
 priv struct Totals {
-  mut applicable : Int
-  mut requests : Int
+  mut applicable : Int32
+  mut requests : Int32
   mut bytes : Int64
-  mut incomplete : Int
+  mut incomplete : Int32
 }
 
 ///|
-fn request_count(n : Int) -> String {
+fn request_count(n : Int32) -> String {
   if n == 1 {
     "1 request"
   } else {
@@ -218,8 +218,8 @@ pub async fn replay(
   options : ReplayOptions,
   answers_path? : String,
   baseline_path? : String,
-  require_expectations? : Bool = false,
-  markdown? : Bool = false,
+  require_expectations~ : Bool = false,
+  markdown~ : Bool = false,
 ) -> ReplayReport {
   run_replay(
     options, answers_path, baseline_path, require_expectations, markdown,
@@ -329,10 +329,10 @@ priv struct ReplaySummary {
   previous_scores : Map[String, RuleScore]
   comparison : OutcomeComparison
   run_comparison : RunComparison
-  mut asserted : Int
-  mut mismatches : Int
-  mut changed : Int
-  mut missing : Int
+  mut asserted : Int32
+  mut mismatches : Int32
+  mut changed : Int32
+  mut missing : Int32
   highlights : Array[String]?
 }
 

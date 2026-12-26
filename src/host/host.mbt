@@ -13,7 +13,7 @@ pub(all) suberror HostError {
 ///|
 /// Host diagnostics are authored here and safe by construction, so they print
 /// verbatim rather than through the foreign-error fallback.
-pub impl Show for HostError with output(self, logger) {
+pub impl Show for HostError with fn output(self, logger) {
   let HostError(message) = self
   logger.write_string(message)
 }
@@ -22,7 +22,7 @@ pub impl Show for HostError with output(self, logger) {
 /// Result of running a child process. `stdout` stays bytes because Git output
 /// is not always text; `stderr` is only used for diagnostics.
 pub(all) struct CommandResult {
-  code : Int
+  code : Int32
   stdout : Bytes
   stderr : String
 }
@@ -30,7 +30,7 @@ pub(all) struct CommandResult {
 ///|
 /// Result of one HTTPS request. The body is capped by the caller's limit.
 pub(all) struct HttpResponse {
-  status : Int
+  status : Int32
   request_id : String
   body : Bytes
 }
@@ -50,22 +50,29 @@ pub(all) enum PathKind {
 /// `moon` resolves imports per package, not per target, so the backend has to
 /// live in its own package.
 pub(all) struct Host {
-  run_command : async (String, Array[String], Map[String, String], Int, Int) -> CommandResult raise
-  post_json : async (String, String, Array[(String, String)], String, Int, Int) -> HttpResponse raise
-  path_kind : async (String) -> PathKind raise
-  file_size : async (String) -> Int64 raise
-  read_file : async (String) -> Bytes raise
-  realpath : async (String) -> String raise
+  run_command : async (String, Array[String], Map[String, String], Int32, Int32) -> CommandResult
+  post_json : async (
+    String,
+    String,
+    Array[(String, String)],
+    String,
+    Int32,
+    Int32,
+  ) -> HttpResponse
+  path_kind : async (String) -> PathKind
+  file_size : async (String) -> Int64
+  read_file : async (String) -> Bytes
+  realpath : async (String) -> String
   current_dir : () -> String?
   env_vars : () -> Map[String, String]
   args : () -> Array[String]
   write_stdout : async (String) -> Unit
   write_stderr : async (String) -> Unit
-  exit : (Int) -> Unit
+  exit : (Int32) -> Unit
 }
 
 ///|
-let installed : Ref[Host?] = { val: None }
+let installed : Ref[Host?] = { val: None, }
 
 ///|
 /// Installs the backend. The executable's entry point calls this first.

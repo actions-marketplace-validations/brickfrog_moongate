@@ -1,7 +1,7 @@
 // Credential, threshold, transport, and batching scenarios.
 
 ///|
-async fn test_credentials(fixture : Fixture) -> Unit raise {
+async fn test_credentials(fixture : Fixture) -> Unit {
   let repo = new_repo()
   repo.write(".moongate.json", config([rule([])]))
   repo.write("docs/a.md", "x\n")
@@ -47,7 +47,7 @@ async fn test_credentials(fixture : Fixture) -> Unit raise {
 }
 
 ///|
-async fn test_policy_thresholds(fixture : Fixture) -> Unit raise {
+async fn test_policy_thresholds(fixture : Fixture) -> Unit {
   let repo = new_repo()
   repo.write(".moongate.json", config([rule([])]))
   repo.write("src/a.py", "x\n")
@@ -130,12 +130,17 @@ async fn test_policy_thresholds(fixture : Fixture) -> Unit raise {
     status_of(report(clean), "no_secret_logging") == "compliant",
     clip(clean.stdout),
   )
-  check("pass conclusion", conclusion(report(clean)) == "pass", clip(clean.stdout))
+  check(
+    "pass conclusion",
+    conclusion(report(clean)) == "pass",
+    clip(clean.stdout),
+  )
 
   // Blocking severity at exactly the thresholds fails the build.
-  repo.write(".moongate.json", config([
-    rule([("severity", Json::string("blocking"))]),
-  ]))
+  repo.write(
+    ".moongate.json",
+    config([rule([("severity", Json::string("blocking"))])]),
+  )
   repo.commit("blocking policy") |> ignore
   fixture.queue_json(response([("no_secret_logging", exact)]))
   let blocked = run_cli(
@@ -153,11 +158,12 @@ async fn test_policy_thresholds(fixture : Fixture) -> Unit raise {
 
 ///|
 /// No malformed response, error status, or unreachable origin may pass.
-async fn test_transport_failures(fixture : Fixture) -> Unit raise {
+async fn test_transport_failures(fixture : Fixture) -> Unit {
   let repo = new_repo()
-  repo.write(".moongate.json", config([
-    rule([("severity", Json::string("blocking"))]),
-  ]))
+  repo.write(
+    ".moongate.json",
+    config([rule([("severity", Json::string("blocking"))])]),
+  )
   repo.write("src/a.py", "x\n")
   let base = repo.commit("base")
   repo.write("src/a.py", "y\n")
@@ -252,11 +258,13 @@ async fn test_transport_failures(fixture : Fixture) -> Unit raise {
     ),
     (
       "different version from pin",
-      response([("no_secret_logging", decisive("violation"))], model="jev-1.14.0").stringify(),
+      response(
+        [("no_secret_logging", decisive("violation"))],
+        model="jev-1.14.0",
+      ).stringify(),
     ),
     (
-      "duplicate json key",
-      "{\"model\":\"jev-1.13.0\",\"model\":\"other\",\"answers\":{},\"usage\":{}}",
+      "duplicate json key", "{\"model\":\"jev-1.13.0\",\"model\":\"other\",\"answers\":{},\"usage\":{}}",
     ),
     ("truncated json", "{\"model\":\"jev-1.13.0\",\"answers\":"),
     ("server text", "not json at all: SERVER_INTERNAL_DETAIL"),
@@ -285,11 +293,9 @@ async fn test_transport_failures(fixture : Fixture) -> Unit raise {
       clip(proc.stdout),
     )
   }
-  fixture.queue(
-    "{\"error\":\"rate limited\"}",
-    status=429,
-    headers=[("x-typesafe-request-id", "req-123")],
-  )
+  fixture.queue("{\"error\":\"rate limited\"}", status=429, headers=[
+    ("x-typesafe-request-id", "req-123"),
+  ])
   let limited = run_cli(
     repo,
     ["check", "--base", base, "--format", "json"],
@@ -356,15 +362,18 @@ async fn test_transport_failures(fixture : Fixture) -> Unit raise {
 
 ///|
 /// Rules sharing evidence travel in one request and keep distinct verdicts.
-async fn test_batching(fixture : Fixture) -> Unit raise {
+async fn test_batching(fixture : Fixture) -> Unit {
   let repo = new_repo()
-  repo.write(".moongate.json", config([
-    rule([("id", Json::string("rule_a"))]),
-    rule([
-      ("id", Json::string("rule_b")),
-      ("message", Json::string("Second rule.")),
+  repo.write(
+    ".moongate.json",
+    config([
+      rule([("id", Json::string("rule_a"))]),
+      rule([
+        ("id", Json::string("rule_b")),
+        ("message", Json::string("Second rule.")),
+      ]),
     ]),
-  ]))
+  )
   repo.write("src/a.py", "x\n")
   repo.write("src/b.py", "x\n")
   let base = repo.commit("base")
@@ -397,20 +406,31 @@ async fn test_batching(fixture : Fixture) -> Unit raise {
     clip(proc.stdout),
   )
   let sent = sent_paths(field(fixture.last().body, "state"))
-  check("cross-file rule sees all evidence", sent == ["src/a.py", "src/b.py"], sent.join(", "))
+  check(
+    "cross-file rule sees all evidence",
+    sent == ["src/a.py", "src/b.py"],
+    sent.join(", "),
+  )
   check(
     "authorization header sent",
     fixture.last().auth == "Bearer " + dummy_key,
     "unexpected authorization header",
   )
-  check("endpoint path", fixture.last().path == "/v1/systemone", fixture.last().path)
+  check(
+    "endpoint path",
+    fixture.last().path == "/v1/systemone",
+    fixture.last().path,
+  )
 
   // Distinct evidence forces separate batches; a later failure makes the whole
   // report incomplete rather than a partial pass.
-  repo.write(".moongate.json", config([
-    rule([("id", Json::string("rule_c")), ("globs", strings(["src/a.py"]))]),
-    rule([("id", Json::string("rule_d")), ("globs", strings(["src/b.py"]))]),
-  ]))
+  repo.write(
+    ".moongate.json",
+    config([
+      rule([("id", Json::string("rule_c")), ("globs", strings(["src/a.py"]))]),
+      rule([("id", Json::string("rule_d")), ("globs", strings(["src/b.py"]))]),
+    ]),
+  )
   repo.commit("split rules") |> ignore
   fixture.queue_json(response([("rule_c", decisive("compliant"))]))
   fixture.queue("nonsense", status=500)

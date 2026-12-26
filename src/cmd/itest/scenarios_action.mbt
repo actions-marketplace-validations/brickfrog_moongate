@@ -6,7 +6,7 @@
 
 ///|
 /// Path of `dist/index.js`, empty when the suite runs without `--action`.
-let action_entry : Ref[String] = { val: "" }
+let action_entry : Ref[String] = { val: "", }
 
 ///|
 /// Runs the action entry point with an INPUT_* environment.
@@ -15,7 +15,7 @@ async fn run_action(
   extra_env : Array[(String, String)],
   path_prefix~ : String = "",
   entry~ : String = "",
-) -> Proc raise {
+) -> Proc {
   let env = base_env()
   for input in inputs {
     env["INPUT_" + input.0] = input.1
@@ -36,7 +36,7 @@ async fn run_action(
 /// A copy of the action whose runner writes a stray JSON object to stderr
 /// before the real one runs. Node's own startup warnings vary by version; this
 /// reproduces the same hazard deterministically.
-async fn noisy_action() -> String raise {
+async fn noisy_action() -> String {
   let dir = @fs.tmpdir(prefix="moongate-it-noise-")
   temp_dirs.push(dir)
   let real = action_entry.val
@@ -65,7 +65,7 @@ fn json_string(value : String) -> String {
 ///|
 /// The shim maps inputs, enters the repository, and keeps the credential out
 /// of every child process.
-async fn test_action_entry_point(fixture : Fixture) -> Unit raise {
+async fn test_action_entry_point(fixture : Fixture) -> Unit {
   if action_entry.val.is_empty() {
     return
   }
@@ -116,7 +116,7 @@ async fn test_action_entry_point(fixture : Fixture) -> Unit raise {
 
   // The credential must not survive into any child environment, under either
   // its own name or the INPUT_* spelling the runtime exports.
-  let child_env = @utf8.decode((@fs.read_file(dump)).binary()[:]) catch {
+  let child_env = @utf8.decode(@fs.read_file(dump).binary()[:]) catch {
     _ => ""
   }
   check("git child observed", !child_env.is_empty(), "no git child ran")
@@ -129,16 +129,17 @@ async fn test_action_entry_point(fixture : Fixture) -> Unit raise {
   // A blocking rule must fail the job through this path. The severity has to
   // be in the base commit: the shim always evaluates against base policy.
   let strict = new_repo()
-  strict.write(".moongate.json", config([
-    rule([("severity", Json::string("blocking"))]),
-  ]))
+  strict.write(
+    ".moongate.json",
+    config([rule([("severity", Json::string("blocking"))])]),
+  )
   strict.write("src/a.py", "x\n")
   let strict_base = strict.commit("base")
   strict.write("src/a.py", "y\n")
   let strict_head = strict.commit("head")
   fixture.queue_json(response([("no_secret_logging", decisive("violation"))]))
   let blocked = run_action(
-        [
+    [
       ("BASE", strict_base),
       ("HEAD", strict_head),
       ("REPOSITORY", strict.path),
@@ -149,10 +150,9 @@ async fn test_action_entry_point(fixture : Fixture) -> Unit raise {
   expect_exit("action exits 1 on a blocking violation", blocked, 1)
 
   // Missing inputs fail with a workflow error, not a stack trace.
-  let incomplete = run_action(
-    [("BASE", base), ("REPOSITORY", repo.path)],
-    [("TYPESAFE_BASE_URL", fixture.origin)],
-  )
+  let incomplete = run_action([("BASE", base), ("REPOSITORY", repo.path)], [
+    ("TYPESAFE_BASE_URL", fixture.origin),
+  ])
   expect_exit("action rejects a missing head input", incomplete, 2)
   check(
     "missing input reports a workflow error",
@@ -165,7 +165,7 @@ async fn test_action_entry_point(fixture : Fixture) -> Unit raise {
 /// A report larger than the pipe buffer must arrive whole: `process.exit`
 /// discards queued writes when stdout is a pipe, which is how Actions
 /// captures it.
-async fn test_large_report_is_not_truncated(fixture : Fixture) -> Unit raise {
+async fn test_large_report_is_not_truncated(fixture : Fixture) -> Unit {
   if action_entry.val.is_empty() {
     return
   }
@@ -181,7 +181,9 @@ async fn test_large_report_is_not_truncated(fixture : Fixture) -> Unit raise {
   let message = filler.to_string()
   for i in 0..<12 {
     let id = "rule_\{i}"
-    rules.push(rule([("id", Json::string(id)), ("message", Json::string(message))]))
+    rules.push(
+      rule([("id", Json::string(id)), ("message", Json::string(message))]),
+    )
     answers.push((id, decisive("violation")))
   }
   repo.write(".moongate.json", config(rules))
@@ -217,7 +219,7 @@ async fn test_large_report_is_not_truncated(fixture : Fixture) -> Unit raise {
 ///|
 /// With a token, the action publishes a check run built from the same
 /// evaluation that produced the annotations.
-async fn test_action_publishes_a_check_run(fixture : Fixture) -> Unit raise {
+async fn test_action_publishes_a_check_run(fixture : Fixture) -> Unit {
   if action_entry.val.is_empty() {
     return
   }
@@ -263,7 +265,11 @@ async fn test_action_publishes_a_check_run(fixture : Fixture) -> Unit raise {
       published = Some(recorded.body)
     }
   }
-  check("exactly one evaluation", evaluations == 1, "evaluations=\{evaluations}")
+  check(
+    "exactly one evaluation",
+    evaluations == 1,
+    "evaluations=\{evaluations}",
+  )
   match published {
     None => check("check run was created", false, "no check-run request")
     Some(body) => {
@@ -310,15 +316,16 @@ async fn test_action_publishes_a_check_run(fixture : Fixture) -> Unit raise {
   check(
     "the github token never reaches the log",
     !proc.stdout.contains("ghs_dummy_token") &&
-      !proc.stderr.contains("ghs_dummy_token"),
+    !proc.stderr.contains("ghs_dummy_token"),
     "token leaked",
   )
 
   // A blocking violation must fail the check run, not merely the job.
   let strict = new_repo()
-  strict.write(".moongate.json", config([
-    rule([("severity", Json::string("blocking"))]),
-  ]))
+  strict.write(
+    ".moongate.json",
+    config([rule([("severity", Json::string("blocking"))])]),
+  )
   strict.write("src/a.py", "x\n")
   let strict_base = strict.commit("base")
   strict.write("src/a.py", "y\n")
@@ -347,7 +354,7 @@ async fn test_action_publishes_a_check_run(fixture : Fixture) -> Unit raise {
     clip(last.body.stringify()),
   )
 
-// A clean pull request must publish too, and the report shares stderr with
+  // A clean pull request must publish too, and the report shares stderr with
   // anything the host runtime writes there. A wrapper puts a stray JSON object
   // ahead of the frame: that is the exact hazard, without depending on which
   // runtime warnings a given Node version happens to print.
@@ -394,7 +401,8 @@ async fn test_action_publishes_a_check_run(fixture : Fixture) -> Unit raise {
   )
   check(
     "a compliant check run carries no annotations",
-    array_of(field(field(clean_run.body, "output"), "annotations")).length() == 0,
+    array_of(field(field(clean_run.body, "output"), "annotations")).length() ==
+    0,
     clip(clean_run.body.stringify()),
   )
 
@@ -440,7 +448,7 @@ async fn test_action_publishes_a_check_run(fixture : Fixture) -> Unit raise {
     clip(spoofed.stdout),
   )
 
-    // A ref name is not an object id: the check run must pin what was evaluated.
+  // A ref name is not an object id: the check run must pin what was evaluated.
   fixture.queue_json(response([("no_secret_logging", decisive("compliant"))]))
   fixture.queue_json({ "id": Json::number(4) })
   let by_ref = run_action(
@@ -496,14 +504,7 @@ async fn test_check_run_annotation_overflow(fixture : Fixture) -> Unit {
   if action_entry.val.is_empty() {
     return
   }
-  for
-    (count, failure_at) in [
-      (50, 0),
-      (51, 0),
-      (101, 0),
-      (101, 2),
-      (101, 1),
-    ] {
+  for (count, failure_at) in [(50, 0), (51, 0), (101, 0), (101, 2), (101, 1)] {
     let fail_append = failure_at > 0
     let repo = new_repo()
     let rules : Array[Json] = []
@@ -522,15 +523,18 @@ async fn test_check_run_annotation_overflow(fixture : Fixture) -> Unit {
           ("severity", Json::string(severity)),
           // Keep the questions in one evaluation request: this tests
           // GitHub pagination independently of model-request batching.
-          ("question", {
-            "type": "choice",
-            "instructions": "Check the change.",
-            "criteria": {
-              "violation": "Bad.",
-              "compliant": "Good.",
-              "insufficient_evidence": "Unknown.",
+          (
+            "question",
+            {
+              "type": "choice",
+              "instructions": "Check the change.",
+              "criteria": {
+                "violation": "Bad.",
+                "compliant": "Good.",
+                "insufficient_evidence": "Unknown.",
+              },
             },
-          }),
+          ),
         ]),
       )
       answers.push((id, decisive("violation")))
@@ -618,7 +622,8 @@ async fn test_check_run_annotation_overflow(fixture : Fixture) -> Unit {
     }
     check(
       "\{label}: correct request count",
-      publications.length() == (if failure_at == 1 { 2 } else { (count + 49) / 50 }),
+      publications.length() ==
+      (if failure_at == 1 { 2 } else { (count + 49) / 50 }),
       "\{publications.length()}",
     )
     for i, publication in publications {

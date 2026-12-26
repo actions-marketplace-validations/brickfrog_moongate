@@ -240,7 +240,7 @@ async fn emit_err(text : String) -> Unit {
 ///|
 /// Parses arguments and runs the requested command, returning the exit code.
 /// The executable's entry point installs a host backend and exits with it.
-pub async fn run() -> Int {
+pub async fn run() -> Int32 {
   let argv = (@host.current().args)() catch { _ => [] }
   let args = if argv.length() > 1 { argv[1:].to_owned() } else { [] }
   let command = build_command()
@@ -269,7 +269,7 @@ pub async fn run() -> Int {
 }
 
 ///|
-async fn run_validate(matches : @argparse.Matches) -> Int {
+async fn run_validate(matches : @argparse.Matches) -> Int32 {
   let format = @core.parse_format(single(matches, "format", "text")) catch {
     err => {
       emit_err(@core.safe_message(err) + "\n")
@@ -317,7 +317,7 @@ fn check_options(matches : @argparse.Matches) -> @runner.CheckOptions {
 }
 
 ///|
-async fn run_diff(matches : @argparse.Matches, offline~ : Bool) -> Int {
+async fn run_diff(matches : @argparse.Matches, offline~ : Bool) -> Int32 {
   let format = @core.parse_format(single(matches, "format", "text")) catch {
     err => {
       emit_err(@core.safe_message(err) + "\n")
@@ -366,7 +366,7 @@ async fn run_diff(matches : @argparse.Matches, offline~ : Bool) -> Int {
 }
 
 ///|
-async fn run_replay(matches : @argparse.Matches) -> Int {
+async fn run_replay(matches : @argparse.Matches) -> Int32 {
   let format = single(matches, "format", "text")
   if format != "text" && format != "json" && format != "markdown" {
     emit_err("replay supports text, json and markdown output.\n")
@@ -393,7 +393,7 @@ async fn run_replay(matches : @argparse.Matches) -> Int {
 }
 
 ///|
-async fn run_case(matches : @argparse.Matches) -> Int {
+async fn run_case(matches : @argparse.Matches) -> Int32 {
   let text = @runner.make_case(
     check_options(matches),
     single(matches, "id", ""),
@@ -409,7 +409,7 @@ async fn run_case(matches : @argparse.Matches) -> Int {
 }
 
 ///|
-async fn run_record(matches : @argparse.Matches) -> Int {
+async fn run_record(matches : @argparse.Matches) -> Int32 {
   let format = single(matches, "format", "text")
   if format != "text" && format != "json" {
     emit_err("record supports only text and json previews.\n")
@@ -448,7 +448,7 @@ async fn run_record(matches : @argparse.Matches) -> Int {
 }
 
 ///|
-async fn emit_artifact(text : String) -> Int {
+async fn emit_artifact(text : String) -> Int32 {
   if !text.is_empty() {
     (@host.current().write_stdout)(text) catch {
       _ => {

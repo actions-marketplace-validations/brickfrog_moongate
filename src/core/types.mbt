@@ -60,7 +60,7 @@ pub(all) struct Rule {
 ///|
 #derive(Eq, Debug)
 pub(all) struct Config {
-  version : Int
+  version : Int32
   model : String
   rules : Array[Rule]
 }
@@ -78,7 +78,10 @@ pub(all) struct ChoiceAnswer {
 }
 
 ///|
-pub fn ChoiceAnswer::probability_of(self : ChoiceAnswer, label : String) -> Double {
+pub fn ChoiceAnswer::probability_of(
+  self : ChoiceAnswer,
+  label : String,
+) -> Double {
   if label == label_violation {
     self.p_violation
   } else if label == label_compliant {
@@ -105,7 +108,7 @@ pub fn ChoiceAnswer::to_json_value(self : ChoiceAnswer) -> Json {
 ///|
 pub(all) struct JevResponse {
   model : String
-  input_tokens : Int?
+  input_tokens : Int32?
   answers : Map[String, ChoiceAnswer]
 }
 

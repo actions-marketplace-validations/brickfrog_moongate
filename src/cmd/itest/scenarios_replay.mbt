@@ -106,9 +106,7 @@ async fn test_replay(fixture : Fixture) -> Unit {
   )
   let manifest : Json = {
     "version": 1,
-    "cases": [
-      { "id": "compare", "base": Json(base), "head": Json(head) },
-    ],
+    "cases": [{ "id": "compare", "base": Json(base), "head": Json(head) }],
   }
   repo.write("history.json", manifest.stringify())
   let compare = args + ["--cases", "history.json"]

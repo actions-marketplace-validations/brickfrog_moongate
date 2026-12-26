@@ -70,7 +70,7 @@ pub fn sanitize_line(text : String) -> String {
 }
 
 ///|
-fn pad_hex(code : Int) -> String {
+fn pad_hex(code : Int32) -> String {
   let digits = "0123456789abcdef"
   let out = StringBuilder()
   out.write_char(digits.get_char((code >> 4) & 0xf).unwrap())

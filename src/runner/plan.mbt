@@ -17,7 +17,7 @@ struct Plan {
 priv enum Route {
   Skip
   Unavailable(String)
-  Ready(Int)
+  Ready(Int32)
 }
 
 ///|
@@ -37,7 +37,7 @@ priv struct Group {
 ///|
 priv struct Batch {
   ids : Array[String]
-  bytes : Int
+  bytes : Int32
   body : String
 }
 

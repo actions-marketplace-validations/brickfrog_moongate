@@ -6,7 +6,7 @@ fn code_block(text : String) -> String {
 }
 
 ///|
-fn markdown_status(exit_code : Int, asserted : Int) -> String {
+fn markdown_status(exit_code : Int32, asserted : Int32) -> String {
   match exit_code {
     0 => if asserted == 0 { "Policy comparison" } else { "Policy tests passed" }
     1 => "Policy tests failed"
@@ -15,7 +15,7 @@ fn markdown_status(exit_code : Int, asserted : Int) -> String {
 }
 
 ///|
-fn ratio(n : Int, total : Int) -> String {
+fn ratio(n : Int32, total : Int32) -> String {
   if total == 0 {
     "—"
   } else {
@@ -44,8 +44,8 @@ fn score_rows(
 ///|
 fn ReplaySummary::markdown(
   self : ReplaySummary,
-  exit_code : Int,
-  total : Int,
+  exit_code : Int32,
+  total : Int32,
   comparing : Bool,
   highlights : Array[String],
   log : String,

@@ -8,8 +8,8 @@ extern "js" fn spawn_bridge(
   program : String,
   args : String,
   env : String,
-  timeout_ms : Int,
-  max_output_bytes : Int,
+  timeout_ms : Int32,
+  max_output_bytes : Int32,
 ) -> @js_async.Promise[String] =
   #| (program, args, env, timeoutMs, maxOutputBytes) => (async () => {
   #|   const { execFile } = require("node:child_process");
@@ -51,8 +51,8 @@ extern "js" fn fetch_bridge(
   url : String,
   headers : String,
   body : String,
-  timeout_ms : Int,
-  max_response_bytes : Int,
+  timeout_ms : Int32,
+  max_response_bytes : Int32,
 ) -> @js_async.Promise[String] =
   #| (url, headers, body, timeoutMs, maxResponseBytes) => (async () => {
   #|   const controller = new AbortController();
@@ -140,7 +140,7 @@ extern "js" fn argv_bridge() -> String =
   #| () => JSON.stringify(process.argv.slice(1))
 
 ///|
-extern "js" fn write_bridge(stream : Int, text : String) -> Unit =
+extern "js" fn write_bridge(stream : Int32, text : String) -> Unit =
   #| (stream, text) => {
   #|   if (stream === 1) { process.stdout.write(text); } else { process.stderr.write(text); }
   #| }
@@ -149,12 +149,12 @@ extern "js" fn write_bridge(stream : Int, text : String) -> Unit =
 /// Sets the status without calling `process.exit`, which discards whatever is
 /// still queued on a piped stdout. Node exits with this code once the write
 /// queue drains.
-extern "js" fn exit_bridge(code : Int) -> Unit =
+extern "js" fn exit_bridge(code : Int32) -> Unit =
   #| (code) => { process.exitCode = code; }
 
 ///|
 fn decode_bridge(text : String) -> Json raise {
-  let value = try @json.parse(text) catch {
+  let value = @json.parse(text) catch {
     _ => raise @host.HostError("A host bridge returned malformed JSON.")
   }
   match value {
@@ -180,7 +180,7 @@ fn string_field(value : Json, name : String) -> String {
 }
 
 ///|
-fn int_field(value : Json, name : String) -> Int {
+fn int_field(value : Json, name : String) -> Int32 {
   match value {
     Object(fields) =>
       match fields.get(name) {
@@ -196,9 +196,9 @@ async fn run_command(
   program : String,
   args : Array[String],
   env : Map[String, String],
-  timeout_ms~ : Int,
-  max_output_bytes~ : Int,
-) -> @host.CommandResult raise {
+  timeout_ms~ : Int32,
+  max_output_bytes~ : Int32,
+) -> @host.CommandResult {
   let arg_json = Json::array(args.map(fn(arg) { Json::string(arg) })).stringify()
   let env_table : Map[String, Json] = Map([])
   for name, value in env {
@@ -226,9 +226,9 @@ async fn post_json(
   path : String,
   headers : Array[(String, String)],
   body : String,
-  timeout_ms~ : Int,
-  max_response_bytes~ : Int,
-) -> @host.HttpResponse raise {
+  timeout_ms~ : Int32,
+  max_response_bytes~ : Int32,
+) -> @host.HttpResponse {
   let table : Map[String, Json] = Map([])
   for header in headers {
     table[header.0] = Json::string(header.1)
@@ -250,7 +250,7 @@ async fn post_json(
 }
 
 ///|
-async fn path_kind(path : String) -> @host.PathKind raise {
+async fn path_kind(path : String) -> @host.PathKind {
   match string_field(decode_bridge(stat_bridge(path).wait()), "kind") {
     "regular" => @host.Regular
     "missing" => @host.Missing
@@ -259,17 +259,19 @@ async fn path_kind(path : String) -> @host.PathKind raise {
 }
 
 ///|
-async fn file_size(path : String) -> Int64 raise {
+async fn file_size(path : String) -> Int64 {
   int_field(decode_bridge(stat_bridge(path).wait()), "size").to_int64()
 }
 
 ///|
-async fn read_file(path : String) -> Bytes raise {
-  @host.decode_base64(string_field(decode_bridge(read_file_bridge(path).wait()), "data"))
+async fn read_file(path : String) -> Bytes {
+  @host.decode_base64(
+    string_field(decode_bridge(read_file_bridge(path).wait()), "data"),
+  )
 }
 
 ///|
-async fn realpath(path : String) -> String raise {
+async fn realpath(path : String) -> String {
   realpath_bridge(path).wait()
 }
 
@@ -281,9 +283,7 @@ fn current_dir() -> String? {
 ///|
 fn env_vars() -> Map[String, String] {
   let out : Map[String, String] = Map([])
-  let parsed = @json.parse(env_bridge()) catch {
-    _ => Json::object(Map([]))
-  }
+  let parsed = @json.parse(env_bridge()) catch { _ => Json::object(Map([])) }
   match parsed {
     Object(fields) =>
       for name, value in fields {
@@ -300,9 +300,7 @@ fn env_vars() -> Map[String, String] {
 ///|
 fn args() -> Array[String] {
   let out = []
-  let parsed = @json.parse(argv_bridge()) catch {
-    _ => Json::array([])
-  }
+  let parsed = @json.parse(argv_bridge()) catch { _ => Json::array([]) }
   match parsed {
     Array(items) =>
       for item in items {
@@ -327,7 +325,7 @@ fn write_stderr(text : String) -> Unit {
 }
 
 ///|
-fn exit(code : Int) -> Unit {
+fn exit(code : Int32) -> Unit {
   exit_bridge(code)
 }
 
@@ -335,10 +333,12 @@ fn exit(code : Int) -> Unit {
 /// The backend for this target.
 pub fn host() -> @host.Host {
   {
-    run_command: (program, args, env, timeout_ms, max_output_bytes) =>
-      run_command(program, args, env, timeout_ms~, max_output_bytes~),
-    post_json: (origin, path, headers, body, timeout_ms, max_response_bytes) =>
-      post_json(origin, path, headers, body, timeout_ms~, max_response_bytes~),
+    run_command: (program, args, env, timeout_ms, max_output_bytes) => {
+      run_command(program, args, env, timeout_ms~, max_output_bytes~)
+    },
+    post_json: (origin, path, headers, body, timeout_ms, max_response_bytes) => {
+      post_json(origin, path, headers, body, timeout_ms~, max_response_bytes~)
+    },
     path_kind: path => path_kind(path),
     file_size: path => file_size(path),
     read_file: path => read_file(path),

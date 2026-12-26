@@ -4,7 +4,7 @@
 /// wise minima are therefore the strictest pair that could accept every one.
 /// If this pair still accepts a required review, every looser pair will too.
 struct ThresholdEvidence {
-  mut count : Int
+  mut count : Int32
   mut limits : Thresholds
   mut conflict : String?
   reviews : Array[(String, ChoiceAnswer)]
@@ -24,7 +24,7 @@ pub fn ThresholdEvidence::new() -> ThresholdEvidence {
 pub fn ThresholdEvidence::add(
   self : ThresholdEvidence,
   case_id : String,
-  run_number : Int,
+  run_number : Int32,
   expected : Decision,
   answer : ChoiceAnswer,
 ) -> Unit {

@@ -86,7 +86,7 @@ pub fn Report::conclusion(self : Report) -> Conclusion {
 ///|
 /// 0 advisory/pass, 1 blocking violation, 2 operational or configuration
 /// failure. Errors always win.
-pub fn Report::exit_code(self : Report) -> Int {
+pub fn Report::exit_code(self : Report) -> Int32 {
   match self.conclusion() {
     ConcIncomplete => 2
     ConcBlocked => 1

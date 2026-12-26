@@ -1,7 +1,7 @@
 ///|
 /// Planning is a diagnostic. Any selected rule that cannot form a request
 /// makes the plan incomplete, even if the rule is advisory during a check.
-pub fn Plan::exit_code(self : Plan) -> Int {
+pub fn Plan::exit_code(self : Plan) -> Int32 {
   if !self.errors.is_empty() ||
     self.items.any(fn(item) { item.route is Unavailable(_) }) {
     2
@@ -32,7 +32,7 @@ fn json_ref(value : String?) -> Json {
 /// includes code. The body string is the exact UTF-8 JSON sent by check.
 pub fn Plan::render_json(
   self : Plan,
-  include_requests? : Bool = false,
+  include_requests~ : Bool = false,
 ) -> String {
   let rules : Array[Json] = []
   for item in self.items {

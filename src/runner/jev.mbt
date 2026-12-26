@@ -13,14 +13,14 @@
 /// the measured ceiling even for dense or escape-heavy evidence. Content that
 /// tokenizes worse still fails cleanly: the API's error becomes that rule's
 /// non-evaluation, judged by its severity.
-pub let max_request_bytes : Int = 65536
+pub let max_request_bytes : Int32 = 65536
 
 ///|
 /// Ceiling for a response body.
-let max_response_bytes : Int = 1048576
+let max_response_bytes : Int32 = 1048576
 
 ///|
-let http_timeout_ms : Int = 30000
+let http_timeout_ms : Int32 = 30000
 
 ///|
 let endpoint_path : String = "/v1/systemone"
@@ -142,7 +142,7 @@ fn is_numeric_loopback(host : String) -> Bool {
 
 ///|
 /// Serialized byte size of a JSON value.
-pub fn json_bytes(value : Json) -> Int {
+pub fn json_bytes(value : Json) -> Int32 {
   @utf8.encode(value.stringify()).length()
 }
 

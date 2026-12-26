@@ -2,7 +2,7 @@
 
 ///|
 /// Every rejected configuration must fail before any network use.
-async fn test_config_rejections() -> Unit raise {
+async fn test_config_rejections() -> Unit {
   let repo = new_repo()
   repo.write("src/a.py", "print(1)\n")
   repo.write(".moongate.json", config([rule([])]))
@@ -21,7 +21,10 @@ async fn test_config_rejections() -> Unit raise {
       ]),
     ),
     ("bad glob", config([rule([("globs", strings(["src/[a-z].py"]))])])),
-    ("embedded doublestar", config([rule([("globs", strings(["src/a**/b.py"]))])])),
+    (
+      "embedded doublestar",
+      config([rule([("globs", strings(["src/a**/b.py"]))])]),
+    ),
     ("bad rule id", config([rule([("id", Json::string("Bad-Id"))])])),
     (
       "low probability threshold",
@@ -135,7 +138,7 @@ async fn test_config_rejections() -> Unit raise {
 
 ///|
 /// Results are reported in configuration order, not production order.
-async fn test_result_order_follows_config(fixture : Fixture) -> Unit raise {
+async fn test_result_order_follows_config(fixture : Fixture) -> Unit {
   let repo = new_repo()
   let ids = ["z_first", "a_skipped", "m_applicable", "b_skipped"]
   let rules = [
@@ -201,11 +204,12 @@ fn result_ids(doc : Json) -> Array[String] {
 
 ///|
 /// A context entry is an exact filename, never a Git pathspec.
-async fn test_context_paths_are_literal(fixture : Fixture) -> Unit raise {
+async fn test_context_paths_are_literal(fixture : Fixture) -> Unit {
   let repo = new_repo()
-  repo.write(".moongate.json", config([
-    rule([("context", strings(["docs/sp*c.md"]))]),
-  ]))
+  repo.write(
+    ".moongate.json",
+    config([rule([("context", strings(["docs/sp*c.md"]))])]),
+  )
   repo.write("src/a.py", "x\n")
   repo.write("docs/spec.md", "CONTEXT_MATERIAL\n")
   let base = repo.commit("base")
@@ -238,9 +242,10 @@ async fn test_context_paths_are_literal(fixture : Fixture) -> Unit raise {
   )
 
   // The same file resolves when named exactly.
-  repo.write(".moongate.json", config([
-    rule([("context", strings(["docs/spec.md"]))]),
-  ]))
+  repo.write(
+    ".moongate.json",
+    config([rule([("context", strings(["docs/spec.md"]))])]),
+  )
   repo.commit("exact context") |> ignore
   fixture.queue_json(response([("no_secret_logging", decisive("compliant"))]))
   let exact = run_cli(

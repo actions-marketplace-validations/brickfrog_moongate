@@ -18,7 +18,7 @@ pub(all) struct ReplayCase {
 ///|
 pub(all) struct CaseSuite {
   cases : Array[ReplayCase]
-  runs : Int
+  runs : Int32
   advisory_only : Bool
   require_coverage : Array[String]
 }

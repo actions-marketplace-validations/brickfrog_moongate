@@ -1,13 +1,13 @@
 ///|
 /// Hard ceiling for any captured Git output or single blob.
-pub let max_blob_bytes : Int = 8 * 1024 * 1024
+pub let max_blob_bytes : Int32 = 8 * 1024 * 1024
 
 ///|
 /// Hard ceiling for the number of change records considered.
-pub let max_change_records : Int = 10000
+pub let max_change_records : Int32 = 10000
 
 ///|
-let git_timeout_ms : Int = 30000
+let git_timeout_ms : Int32 = 30000
 
 ///|
 /// One record from `git diff --raw`.
@@ -73,14 +73,14 @@ fn git_env() -> Map[String, String] raise {
 
 ///|
 /// Runs Git with a literal argument vector and returns raw stdout bytes.
-async fn git_bytes(args : Array[String]) -> Bytes raise {
-  let result = try (@host.current().run_command)(
-      "git",
-      args,
-      git_env(),
-      git_timeout_ms,
-      max_blob_bytes,
-    ) catch {
+async fn git_bytes(args : Array[String]) -> Bytes {
+  let result = (@host.current().run_command)(
+    "git",
+    args,
+    git_env(),
+    git_timeout_ms,
+    max_blob_bytes,
+  ) catch {
     err => raise @core.GateError("git \{args[0]} failed: \{describe(err)}")
   }
   if result.code != 0 {
@@ -96,14 +96,14 @@ fn describe(err : Error) -> String {
 }
 
 ///|
-async fn git_line(args : Array[String]) -> String raise {
+async fn git_line(args : Array[String]) -> String {
   let text = decode_utf8(git_bytes(args), "git output")
   text.trim(chars=" \t\r\n").to_owned()
 }
 
 ///|
 fn decode_utf8(data : Bytes, what : String) -> String raise {
-  try @utf8.decode(data[:]) catch {
+  @utf8.decode(data[:]) catch {
     _ => raise @core.GateError("\{what} is not valid UTF-8.")
   }
 }
@@ -111,7 +111,7 @@ fn decode_utf8(data : Bytes, what : String) -> String raise {
 ///|
 /// Confirms the process runs at the repository root, as every configured path
 /// is root-relative.
-pub async fn assert_repo_root() -> Unit raise {
+pub async fn assert_repo_root() -> Unit {
   let top = git_line(["rev-parse", "--show-toplevel"])
   let here = match (@host.current().current_dir)() {
     Some(dir) => (@host.current().realpath)(dir)
@@ -127,10 +127,13 @@ pub async fn assert_repo_root() -> Unit raise {
 
 ///|
 /// Resolves a ref to a commit object id.
-pub async fn resolve_commit(ref_name : String, what : String) -> String raise {
-  let oid = try git_line([
-      "rev-parse", "--verify", "--end-of-options", ref_name + "^{commit}",
-    ]) catch {
+pub async fn resolve_commit(ref_name : String, what : String) -> String {
+  let oid = git_line([
+    "rev-parse",
+    "--verify",
+    "--end-of-options",
+    ref_name + "^{commit}",
+  ]) catch {
     _ =>
       raise @core.GateError(
         "Cannot resolve \{what} '\{@core.sanitize_line(ref_name)}' to a commit. Fetch more history.",
@@ -146,7 +149,7 @@ pub async fn resolve_commit(ref_name : String, what : String) -> String raise {
 
 ///|
 /// Returns the single merge base of base and head.
-pub async fn merge_base(base : String, head : String) -> String raise {
+pub async fn merge_base(base : String, head : String) -> String {
   let text = decode_utf8(
     git_bytes(["merge-base", "--all", base, head]),
     "git merge-base output",
@@ -190,10 +193,10 @@ fn split_nul(data : Bytes) -> Array[Bytes] raise {
 
 ///|
 /// Reads the raw change manifest between two commits.
-pub async fn raw_changes(from : String, to : String) -> Array[ChangeRecord] raise {
+pub async fn raw_changes(from : String, to : String) -> Array[ChangeRecord] {
   let data = git_bytes([
-    "--no-pager", "diff", "--raw", "-z", "--no-abbrev", "--find-renames=50%",
-    "--no-ext-diff", "--no-textconv", from, to, "--",
+    "--no-pager", "diff", "--raw", "-z", "--no-abbrev", "--find-renames=50%", "--no-ext-diff",
+    "--no-textconv", from, to, "--",
   ])
   let fields = split_nul(data)
   let records : Array[ChangeRecord] = []
@@ -241,9 +244,25 @@ pub async fn raw_changes(from : String, to : String) -> Array[ChangeRecord] rais
         new_path: Some(second),
       }
     } else if status == "A" {
-      { status, old_mode, new_mode, old_oid, new_oid, old_path: None, new_path: Some(first) }
+      {
+        status,
+        old_mode,
+        new_mode,
+        old_oid,
+        new_oid,
+        old_path: None,
+        new_path: Some(first),
+      }
     } else if status == "D" {
-      { status, old_mode, new_mode, old_oid, new_oid, old_path: Some(first), new_path: None }
+      {
+        status,
+        old_mode,
+        new_mode,
+        old_oid,
+        new_oid,
+        old_path: Some(first),
+        new_path: None,
+      }
     } else if status == "M" || status == "T" {
       {
         status,
@@ -281,7 +300,7 @@ fn is_regular(mode : String) -> Bool {
 
 ///|
 /// Returns the byte size of a blob.
-async fn blob_size(oid : String) -> Int raise {
+async fn blob_size(oid : String) -> Int32 {
   let text = git_line(["cat-file", "-s", oid])
   let mut size = 0
   if text.is_empty() {
@@ -301,7 +320,7 @@ async fn blob_size(oid : String) -> Int raise {
 
 ///|
 /// Reads a blob as validated UTF-8 text.
-async fn blob_text(oid : String, path : String) -> String raise {
+async fn blob_text(oid : String, path : String) -> String {
   let size = blob_size(oid)
   if size > max_blob_bytes {
     raise @core.GateError(
@@ -316,7 +335,7 @@ async fn blob_text(oid : String, path : String) -> String raise {
       )
     }
   }
-  try @utf8.decode(data[:]) catch {
+  @utf8.decode(data[:]) catch {
     _ =>
       raise @core.GateError(
         "File '\{@core.sanitize_line(path)}' is not valid UTF-8; exclude it from the rule globs.",
@@ -326,7 +345,7 @@ async fn blob_text(oid : String, path : String) -> String raise {
 
 ///|
 /// Reads a regular-file blob id at a commit, or `None` when absent.
-pub async fn tree_blob(commit : String, path : String) -> String? raise {
+pub async fn tree_blob(commit : String, path : String) -> String? {
   let data = git_bytes(["ls-tree", "-z", "--full-name", commit, "--", path])
   let entries = if data.length() == 0 { [] } else { split_nul(data) }
   if entries.is_empty() {
@@ -363,7 +382,7 @@ pub async fn tree_blob(commit : String, path : String) -> String? raise {
 
 ///|
 /// Reads a config blob out of a commit, rejecting anything but a regular file.
-pub async fn config_from_commit(commit : String, path : String) -> String raise {
+pub async fn config_from_commit(commit : String, path : String) -> String {
   @core.validate_rel_path(path, "configuration")
   match tree_blob(commit, path) {
     None =>
@@ -383,7 +402,7 @@ pub async fn config_from_commit(commit : String, path : String) -> String raise 
 
 ///|
 /// Reads the context text of a path at one commit, or `None` when absent.
-pub async fn context_text(commit : String, path : String) -> String? raise {
+pub async fn context_text(commit : String, path : String) -> String? {
   match tree_blob(commit, path) {
     None => None
     Some(oid) => Some(blob_text(oid, path))
@@ -396,7 +415,7 @@ pub async fn context_text(commit : String, path : String) -> String? raise {
 /// Patches always come from the exact recorded blob ids, never from a tree
 /// diff restricted by path: a path filter can pick up descendants when a file
 /// is replaced by a directory, which would leak excluded files.
-pub async fn record_patch(record : ChangeRecord) -> String raise {
+pub async fn record_patch(record : ChangeRecord) -> String {
   let path = @core.sanitize_line(record.key())
   let old_present = record.old_oid != null_oid
   let new_present = record.new_oid != null_oid
@@ -419,11 +438,23 @@ pub async fn record_patch(record : ChangeRecord) -> String raise {
     blob_text(record.old_oid, record.key()) |> ignore
     blob_text(record.new_oid, record.key()) |> ignore
     let data = git_bytes([
-      "--no-pager", "-c", "diff.suppressBlankEmpty=false", "diff",
-      "--no-ext-diff", "--no-textconv", "--no-color", "--text", "--unified=20",
-      "--inter-hunk-context=0", "--diff-algorithm=myers", "--indent-heuristic",
-      "--src-prefix=a/", "--dst-prefix=b/", "--full-index",
-      record.old_oid, record.new_oid,
+      "--no-pager",
+      "-c",
+      "diff.suppressBlankEmpty=false",
+      "diff",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--no-color",
+      "--text",
+      "--unified=20",
+      "--inter-hunk-context=0",
+      "--diff-algorithm=myers",
+      "--indent-heuristic",
+      "--src-prefix=a/",
+      "--dst-prefix=b/",
+      "--full-index",
+      record.old_oid,
+      record.new_oid,
     ])
     let text = decode_utf8(data, "git diff output")
     if text.is_empty() {
@@ -439,7 +470,9 @@ pub async fn record_patch(record : ChangeRecord) -> String raise {
     if !text.has_prefix(header) {
       raise @core.GateError("Unexpected Git diff header for '\{path}'.")
     }
-    return first + "\{record.old_oid[:7]}..\{record.new_oid[:7]}" + text[header.length():].to_owned()
+    return first +
+      "\{record.old_oid[:7]}..\{record.new_oid[:7]}" +
+      text[header.length():].to_owned()
   }
   if new_present {
     let text = blob_text(record.new_oid, record.key())

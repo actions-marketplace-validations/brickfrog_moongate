@@ -37,7 +37,10 @@ test "bad expectations, duplicate labels and unsafe input are errors" {
   ]
   for input in inputs {
     try
-      @core.parse_cases("{\"version\":1,\"cases\":[\{input}]}", comparison=false)
+      @core.parse_cases(
+        "{\"version\":1,\"cases\":[\{input}]}",
+        comparison=false,
+      )
     catch {
       _ => ()
     } noraise {

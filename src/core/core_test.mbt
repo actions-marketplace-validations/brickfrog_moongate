@@ -1,5 +1,8 @@
 ///|
-fn sample_rule(severity : @core.Severity, thresholds : @core.Thresholds) -> @core.Rule {
+fn sample_rule(
+  severity : @core.Severity,
+  thresholds : @core.Thresholds,
+) -> @core.Rule {
   {
     id: "r",
     source: None,
@@ -19,7 +22,11 @@ fn sample_rule(severity : @core.Severity, thresholds : @core.Thresholds) -> @cor
 }
 
 ///|
-fn answer_of(choice : String, p : Double, confidence : Double) -> @core.ChoiceAnswer {
+fn answer_of(
+  choice : String,
+  p : Double,
+  confidence : Double,
+) -> @core.ChoiceAnswer {
   let rest = (1.0 - p) / 2.0
   let mut v = rest
   let mut c = rest
@@ -31,7 +38,7 @@ fn answer_of(choice : String, p : Double, confidence : Double) -> @core.ChoiceAn
   } else {
     u = p
   }
-  { choice, p_violation: v, p_compliant: c, p_insufficient: u, confidence }
+  { choice, p_violation: v, p_compliant: c, p_insufficient: u, confidence, }
 }
 
 ///|
@@ -54,7 +61,10 @@ test "exclusion removes an otherwise selected path" {
 
 ///|
 test "unsupported glob syntax is rejected instead of guessed at" {
-  for pattern in ["", "/abs/x", "a/../b", "src/[a-z].mbt", "src/{a,b}.mbt", "src/a**/b", "src/a\\*.mbt"] {
+  for
+    pattern in [
+      "", "/abs/x", "a/../b", "src/[a-z].mbt", "src/{a,b}.mbt", "src/a**/b", "src/a\\*.mbt",
+    ] {
     try @core.validate_pattern(pattern) catch {
       _ => ()
     } noraise {
@@ -85,27 +95,57 @@ test "duplicate object keys are rejected rather than overwritten" {
 
 ///|
 test "a decisive answer clearing both thresholds decides the rule" {
-  let rule = sample_rule(Advisory, { min_probability: 0.9, min_confidence: 0.8 })
-  assert_eq(@core.decide(rule, answer_of(@core.label_violation, 0.9, 0.8)), DecideViolation)
-  assert_eq(@core.decide(rule, answer_of(@core.label_compliant, 0.95, 0.9)), DecideCompliant)
+  let rule = sample_rule(Advisory, {
+    min_probability: 0.9,
+    min_confidence: 0.8,
+  })
+  assert_eq(
+    @core.decide(rule, answer_of(@core.label_violation, 0.9, 0.8)),
+    DecideViolation,
+  )
+  assert_eq(
+    @core.decide(rule, answer_of(@core.label_compliant, 0.95, 0.9)),
+    DecideCompliant,
+  )
 }
 
 ///|
 test "answers below either threshold route to review" {
-  let rule = sample_rule(Advisory, { min_probability: 0.9, min_confidence: 0.8 })
-  assert_eq(@core.decide(rule, answer_of(@core.label_violation, 0.89, 0.99)), DecideReview)
-  assert_eq(@core.decide(rule, answer_of(@core.label_violation, 0.99, 0.79)), DecideReview)
-  assert_eq(@core.decide(rule, answer_of(@core.label_compliant, 0.89, 0.99)), DecideReview)
+  let rule = sample_rule(Advisory, {
+    min_probability: 0.9,
+    min_confidence: 0.8,
+  })
+  assert_eq(
+    @core.decide(rule, answer_of(@core.label_violation, 0.89, 0.99)),
+    DecideReview,
+  )
+  assert_eq(
+    @core.decide(rule, answer_of(@core.label_violation, 0.99, 0.79)),
+    DecideReview,
+  )
+  assert_eq(
+    @core.decide(rule, answer_of(@core.label_compliant, 0.89, 0.99)),
+    DecideReview,
+  )
 }
 
 ///|
 test "insufficient evidence is never compliance" {
-  let rule = sample_rule(Advisory, { min_probability: 0.6, min_confidence: 0.1 })
-  assert_eq(@core.decide(rule, answer_of(@core.label_insufficient, 0.99, 0.99)), DecideReview)
+  let rule = sample_rule(Advisory, {
+    min_probability: 0.6,
+    min_confidence: 0.1,
+  })
+  assert_eq(
+    @core.decide(rule, answer_of(@core.label_insufficient, 0.99, 0.99)),
+    DecideReview,
+  )
 }
 
 ///|
-fn result_of(status : @core.ResultStatus, severity : @core.Severity) -> @core.RuleResult {
+fn result_of(
+  status : @core.ResultStatus,
+  severity : @core.Severity,
+) -> @core.RuleResult {
   {
     id: "r",
     status,
@@ -152,10 +192,9 @@ test "conclusion precedence puts failures above verdicts" {
   assert_eq(skipped.conclusion(), ConcNotApplicable)
   assert_eq(skipped.exit_code(), 0)
   // An error outranks a blocking violation.
-  let mixed = report_of(
-    [result_of(StatusViolation, Blocking)],
-    ["transport failed"],
-  )
+  let mixed = report_of([result_of(StatusViolation, Blocking)], [
+    "transport failed",
+  ])
   assert_eq(mixed.conclusion(), ConcIncomplete)
   assert_eq(mixed.exit_code(), 2)
 }
@@ -184,7 +223,9 @@ test "a rule that could not be evaluated is judged by its own severity" {
   )
   assert_eq(with_compliant.conclusion(), ConcAdvisory)
   // A run-level failure stays unconditional regardless of severity.
-  let run_level = report_of([result_of(StatusError, Advisory)], ["transport failed"])
+  let run_level = report_of([result_of(StatusError, Advisory)], [
+    "transport failed",
+  ])
   assert_eq(run_level.conclusion(), ConcIncomplete)
   assert_eq(run_level.exit_code(), 2)
 }
@@ -223,8 +264,14 @@ test "an advisory rule without thresholds gets the documented defaults" {
   let config = @core.parse_config(text)
   assert_eq(config.model, @core.default_model)
   assert_eq(config.rules[0].severity, Advisory)
-  assert_eq(config.rules[0].thresholds.min_probability, @core.default_min_probability)
-  assert_eq(config.rules[0].thresholds.min_confidence, @core.default_min_confidence)
+  assert_eq(
+    config.rules[0].thresholds.min_probability,
+    @core.default_min_probability,
+  )
+  assert_eq(
+    config.rules[0].thresholds.min_confidence,
+    @core.default_min_confidence,
+  )
 }
 
 ///|
@@ -258,7 +305,7 @@ test "a chosen label must hold a maximal probability" {
 
 ///|
 test "nesting deeper than the limit is rejected before parsing" {
-  fn nest(depth : Int) -> String {
+  fn nest(depth : Int32) -> String {
     let b = StringBuilder()
     for _ in 0..<depth {
       b.write_string("[")
@@ -272,7 +319,9 @@ test "nesting deeper than the limit is rejected before parsing" {
   // The limit itself is accepted; one level past it is not.
   @core.parse_strict(nest(@core.max_json_depth), "test") |> ignore
   let mut rejected = false
-  try @core.parse_strict(nest(@core.max_json_depth + 1), "test") |> ignore catch {
+  try
+    @core.parse_strict(nest(@core.max_json_depth + 1), "test") |> ignore
+  catch {
     _ => rejected = true
   }
   assert_true(rejected)
@@ -312,8 +361,11 @@ test "an annotation states the runner's verdict, not just the model's choice" {
   assert_true(text.contains("[needs review]"))
   assert_true(text.contains("choice=compliant"))
   assert_true(text.has_prefix("::warning"))
-  let confirmed = { ..below, status: StatusViolation }
-  let confirmed_text = @core.render_report(report_of([confirmed], []), FormatGithub)
+  let confirmed = { ..below, status: StatusViolation, }
+  let confirmed_text = @core.render_report(
+    report_of([confirmed], []),
+    FormatGithub,
+  )
   assert_true(confirmed_text.contains("[violation]"))
   assert_false(confirmed_text.contains("[needs review]"))
 }

@@ -12,7 +12,7 @@ pub let default_min_confidence : Double = 0.80
 
 ///|
 /// Byte ceiling for a configuration file.
-pub let max_config_bytes : Int = 1048576
+pub let max_config_bytes : Int32 = 1048576
 
 ///|
 /// Parses and fully validates `.moongate.json`.
@@ -34,10 +34,7 @@ pub fn parse_config(text : String) -> Config raise {
       name
     }
   }
-  let rules_json = expect_array(
-    field(obj, "rules", "configuration"),
-    "rules",
-  )
+  let rules_json = expect_array(field(obj, "rules", "configuration"), "rules")
   let rules : Array[Rule] = []
   let seen : Map[String, Unit] = Map([])
   for entry in rules_json {
@@ -48,7 +45,7 @@ pub fn parse_config(text : String) -> Config raise {
     seen[rule.id] = ()
     rules.push(rule)
   }
-  { version, model, rules }
+  { version, model, rules, }
 }
 
 ///|
@@ -57,8 +54,8 @@ fn parse_rule(entry : Json) -> Rule raise {
   reject_unknown(
     obj,
     [
-      "id", "source", "severity", "globs", "exclude", "context", "thresholds",
-      "question", "message",
+      "id", "source", "severity", "globs", "exclude", "context", "thresholds", "question",
+      "message",
     ],
     "rule",
   )
@@ -114,8 +111,10 @@ fn parse_rule(entry : Json) -> Rule raise {
           "\{ctx}: a blocking rule must declare explicit thresholds.",
         )
       } else {
-        { min_probability: default_min_probability,
-          min_confidence: default_min_confidence }
+        {
+          min_probability: default_min_probability,
+          min_confidence: default_min_confidence,
+        }
       }
     Some(value) => parse_thresholds(value, ctx)
   }
@@ -124,13 +123,27 @@ fn parse_rule(entry : Json) -> Rule raise {
   if message.is_empty() {
     raise GateError("\{ctx}: 'message' must not be empty.")
   }
-  { id, source, severity, globs, exclude, context, thresholds, question, message }
+  {
+    id,
+    source,
+    severity,
+    globs,
+    exclude,
+    context,
+    thresholds,
+    question,
+    message,
+  }
 }
 
 ///|
 fn parse_thresholds(value : Json, ctx : String) -> Thresholds raise {
   let obj = expect_object(value, "\{ctx} thresholds")
-  reject_unknown(obj, ["min_probability", "min_confidence"], "\{ctx} thresholds")
+  reject_unknown(
+    obj,
+    ["min_probability", "min_confidence"],
+    "\{ctx} thresholds",
+  )
   let p = expect_number(
     field(obj, "min_probability", "\{ctx} thresholds"),
     "\{ctx} min_probability",
@@ -145,14 +158,17 @@ fn parse_thresholds(value : Json, ctx : String) -> Thresholds raise {
   if c.is_nan() || c.is_inf() || c < 0.0 || c > 1.0 {
     raise GateError("\{ctx}: 'min_confidence' must be in [0, 1].")
   }
-  { min_probability: p, min_confidence: c }
+  { min_probability: p, min_confidence: c, }
 }
 
 ///|
 fn parse_question(value : Json, ctx : String) -> Question raise {
   let obj = expect_object(value, "\{ctx} question")
   reject_unknown(obj, ["type", "instructions", "criteria"], "\{ctx} question")
-  let kind = expect_string(field(obj, "type", "\{ctx} question"), "\{ctx} question type")
+  let kind = expect_string(
+    field(obj, "type", "\{ctx} question"),
+    "\{ctx} question type",
+  )
   if kind != "choice" {
     raise GateError(
       "\{ctx}: unsupported question type '\{sanitize_line(kind)}'. Only 'choice' is supported.",
@@ -175,7 +191,10 @@ fn parse_question(value : Json, ctx : String) -> Question raise {
     "\{ctx} criteria",
   )
   let read = fn(key : String) -> String raise {
-    let text = expect_string(field(criteria, key, "\{ctx} criteria"), "\{ctx} \{key} criterion")
+    let text = expect_string(
+      field(criteria, key, "\{ctx} criteria"),
+      "\{ctx} \{key} criterion",
+    )
     if text.trim(chars=" \t\r\n").is_empty() {
       raise GateError("\{ctx}: criterion '\{key}' must not be empty.")
     }
@@ -201,9 +220,7 @@ fn validate_rule_id(id : String) -> Unit raise {
     raise GateError("Rule id '\{show}' must start with a lowercase letter.")
   }
   for ch in chars {
-    let ok = (ch >= 'a' && ch <= 'z') ||
-      (ch >= '0' && ch <= '9') ||
-      ch == '_'
+    let ok = (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_'
     if !ok {
       raise GateError(
         "Rule id '\{show}' may only contain lowercase letters, digits and underscores.",
@@ -284,7 +301,7 @@ fn expect_number(value : Json, what : String) -> Double raise {
 }
 
 ///|
-fn expect_int(value : Json, what : String) -> Int raise {
+fn expect_int(value : Json, what : String) -> Int32 raise {
   let v = expect_number(value, what)
   let i = v.to_int()
   if i.to_double() != v {

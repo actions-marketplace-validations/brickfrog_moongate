@@ -2,7 +2,7 @@
 // filenames, Git configuration isolation, and unsupported evidence.
 
 ///|
-async fn test_glob_and_selection(fixture : Fixture) -> Unit raise {
+async fn test_glob_and_selection(fixture : Fixture) -> Unit {
   let repo = new_repo()
   // Long enough that Git's similarity heuristic can detect a rename later.
   let body = StringBuilder()
@@ -27,7 +27,10 @@ async fn test_glob_and_selection(fixture : Fixture) -> Unit raise {
   )
   expect_exit("glob check succeeds", proc, 0)
   let paths = []
-  for path in array_of(field(array_of(field(report(proc), "results"))[0], "paths")) {
+  for
+    path in array_of(
+      field(array_of(field(report(proc), "results"))[0], "paths"),
+    ) {
     paths.push(text_of(path))
   }
   check(
@@ -36,7 +39,11 @@ async fn test_glob_and_selection(fixture : Fixture) -> Unit raise {
     paths.join(", "),
   )
   let sent = sent_paths(field(fixture.last().body, "state"))
-  check("excluded path never sent", sent == ["src/a.py", "src/pkg/b.py"], sent.join(", "))
+  check(
+    "excluded path never sent",
+    sent == ["src/a.py", "src/pkg/b.py"],
+    sent.join(", "),
+  )
 
   // Renames stay in scope from either side.
   repo.git(["mv", "src/a.py", "src/renamed.py"]) |> ignore
@@ -68,22 +75,29 @@ async fn test_glob_and_selection(fixture : Fixture) -> Unit raise {
     base_url=Some(fixture.origin),
   )
   expect_exit("rename-out check succeeds", moved, 0)
-  let out_changes = array_of(field(field(fixture.last().body, "state"), "changes"))
+  let out_changes = array_of(
+    field(field(fixture.last().body, "state"), "changes"),
+  )
   let mut moved_count = 0
   for change in out_changes {
     if text_of(field(change, "old_path")) == "src/pkg/b.py" {
       moved_count += 1
     }
   }
-  check("rename out of scope still evaluated", moved_count == 1, describe(out_changes))
+  check(
+    "rename out of scope still evaluated",
+    moved_count == 1,
+    describe(out_changes),
+  )
 }
 
 ///|
-async fn test_rename_exclusion(fixture : Fixture) -> Unit raise {
+async fn test_rename_exclusion(fixture : Fixture) -> Unit {
   let repo = new_repo()
-  repo.write(".moongate.json", config([
-    rule([("exclude", strings(["src/private/**"]))]),
-  ]))
+  repo.write(
+    ".moongate.json",
+    config([rule([("exclude", strings(["src/private/**"]))])]),
+  )
   let body = StringBuilder()
   for i in 0..<40 {
     body.write_string("shared_\{i} = \{i}\n")
@@ -129,7 +143,7 @@ async fn test_rename_exclusion(fixture : Fixture) -> Unit raise {
 }
 
 ///|
-async fn test_merge_base(fixture : Fixture) -> Unit raise {
+async fn test_merge_base(fixture : Fixture) -> Unit {
   let repo = new_repo()
   repo.write("src/a.py", "one\n")
   repo.write(".moongate.json", config([rule([])]))
@@ -168,12 +182,13 @@ async fn test_merge_base(fixture : Fixture) -> Unit raise {
 }
 
 ///|
-async fn test_config_ref_policy(fixture : Fixture) -> Unit raise {
+async fn test_config_ref_policy(fixture : Fixture) -> Unit {
   let repo = new_repo()
   repo.write("src/a.py", "clean\n")
-  repo.write(".moongate.json", config([
-    rule([("severity", Json::string("blocking"))]),
-  ]))
+  repo.write(
+    ".moongate.json",
+    config([rule([("severity", Json::string("blocking"))])]),
+  )
   let base = repo.commit("base")
   repo.write("src/a.py", "leak\n")
   repo.write(".moongate.json", config([rule([])]))
@@ -203,12 +218,16 @@ async fn test_config_ref_policy(fixture : Fixture) -> Unit raise {
   )
   expect_exit("working tree cannot weaken config", dirty, 1)
   let state = field(fixture.last().body, "state").stringify()
-  check("uncommitted content not sent", !state.contains("uncommitted"), clip(state))
+  check(
+    "uncommitted content not sent",
+    !state.contains("uncommitted"),
+    clip(state),
+  )
   repo.git(["checkout", "--", "."]) |> ignore
 }
 
 ///|
-async fn test_hostile_paths(fixture : Fixture) -> Unit raise {
+async fn test_hostile_paths(fixture : Fixture) -> Unit {
   let repo = new_repo()
   repo.write(".moongate.json", config([rule([("globs", strings(["src/**"]))])]))
   repo.write("src/keep.py", "x\n")
@@ -226,8 +245,16 @@ async fn test_hostile_paths(fixture : Fixture) -> Unit raise {
   )
   expect_exit("weird filenames evaluate", proc, 0)
   let sent = sent_paths(field(fixture.last().body, "state"))
-  check("filename with space/tab/newline preserved", sent.contains(weird), sent.join(", "))
-  check("leading hyphen filename preserved", sent.contains("src/-hyphen.py"), sent.join(", "))
+  check(
+    "filename with space/tab/newline preserved",
+    sent.contains(weird),
+    sent.join(", "),
+  )
+  check(
+    "leading hyphen filename preserved",
+    sent.contains("src/-hyphen.py"),
+    sent.join(", "),
+  )
   fixture.queue_json(response([("no_secret_logging", decisive("violation"))]))
   let annotated = run_cli(
     repo,
@@ -262,7 +289,7 @@ async fn test_hostile_paths(fixture : Fixture) -> Unit raise {
 ///|
 /// A repository-configured diff driver or textconv filter must never run, and
 /// a `-diff` attribute must not hide evidence.
-async fn test_attribute_and_driver_isolation(fixture : Fixture) -> Unit raise {
+async fn test_attribute_and_driver_isolation(fixture : Fixture) -> Unit {
   let repo = new_repo()
   let marker = "\{repo.path}/marker.txt"
   repo.write(".moongate.json", config([rule([])]))
@@ -270,14 +297,19 @@ async fn test_attribute_and_driver_isolation(fixture : Fixture) -> Unit raise {
   let base = repo.commit("base")
   repo.write("src/a.py", "shared\n\nafter\n")
   repo.commit("head") |> ignore
-  let plan_args = ["plan", "--base", base, "--format", "json", "--include-requests"]
+  let plan_args = [
+    "plan", "--base", base, "--format", "json", "--include-requests",
+  ]
   let original = run_cli(repo, plan_args, key=None)
   expect_exit("standard Git diff preferences", original, 0)
-  for (setting, value) in [
-    ("core.abbrev", "12"), ("diff.noprefix", "true"),
-    ("diff.algorithm", "histogram"), ("diff.suppressBlankEmpty", "true"),
-    ("diff.interHunkContext", "100"),
-  ] {
+  for
+    (setting, value) in [
+      ("core.abbrev", "12"),
+      ("diff.noprefix", "true"),
+      ("diff.algorithm", "histogram"),
+      ("diff.suppressBlankEmpty", "true"),
+      ("diff.interHunkContext", "100"),
+    ] {
     repo.git(["config", setting, value]) |> ignore
   }
   let customized = run_cli(repo, plan_args, key=None)
@@ -298,7 +330,7 @@ async fn test_attribute_and_driver_isolation(fixture : Fixture) -> Unit raise {
     base_url=Some(fixture.origin),
   )
   expect_exit("hostile diff config does not break the run", proc, 0)
-  check("external diff driver never ran", !(@fs.exists(marker)), marker)
+  check("external diff driver never ran", !@fs.exists(marker), marker)
   let patch = text_of(
     field(
       array_of(field(field(fixture.last().body, "state"), "changes"))[0],
@@ -310,11 +342,12 @@ async fn test_attribute_and_driver_isolation(fixture : Fixture) -> Unit raise {
 
 ///|
 /// Replacing a file with a directory must not leak excluded descendants.
-async fn test_file_to_directory(fixture : Fixture) -> Unit raise {
+async fn test_file_to_directory(fixture : Fixture) -> Unit {
   let repo = new_repo()
-  repo.write(".moongate.json", config([
-    rule([("exclude", strings(["src/thing/**"]))]),
-  ]))
+  repo.write(
+    ".moongate.json",
+    config([rule([("exclude", strings(["src/thing/**"]))])]),
+  )
   repo.write("src/thing.py", "old\n")
   let base = repo.commit("base")
   repo.remove("src/thing.py")
@@ -347,7 +380,7 @@ async fn test_file_to_directory(fixture : Fixture) -> Unit raise {
 ///|
 /// Builds a repository whose single rule cannot be evaluated, for each way
 /// that can happen. `severity` is the rule's severity.
-async fn unevaluable_repo(kind : String, severity : String) -> (Repo, String) raise {
+async fn unevaluable_repo(kind : String, severity : String) -> (Repo, String) {
   let repo = new_repo()
   let overrides = [("severity", Json::string(severity))]
   match kind {
@@ -383,7 +416,7 @@ async fn unevaluable_repo(kind : String, severity : String) -> (Repo, String) ra
 /// Evidence the runner cannot represent is never a silent omission, and the
 /// rule's own severity decides whether the run fails: a blocking rule must
 /// not pass unproven, an advisory rule was never allowed to fail the build.
-async fn test_unsupported_evidence(fixture : Fixture) -> Unit raise {
+async fn test_unsupported_evidence(fixture : Fixture) -> Unit {
   let kinds = [
     "binary", "invalid utf8", "symlink context", "missing context", "oversized",
   ]

@@ -30,7 +30,9 @@ test "expected decisions are optional, explicit and separate from Jev labels" {
       ("\"runs\":3", "\"require_coverage\":false"),
       ("\"runs\":3", "\"$schema\":true"),
     ] {
-    try @core.parse_suite(fixture.replace_all(old~, new~), comparison=false) catch {
+    try
+      @core.parse_suite(fixture.replace_all(old~, new~), comparison=false)
+    catch {
       _ => ()
     } noraise {
       _ => fail("Accepted invalid case option \{new}")

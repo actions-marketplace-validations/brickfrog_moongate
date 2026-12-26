@@ -44,7 +44,9 @@ async fn test_policy_action(fixture : Fixture) -> Unit {
   check(
     "summary reports scored cases without executable Markdown, commands or source",
     markdown.contains("### Policy tests passed") &&
-    markdown.contains("| Current | no_secret_logging | 1/1 | — | 0/1 | — | — | 0 |") &&
+    markdown.contains(
+      "| Current | no_secret_logging | 1/1 | — | 0/1 | — | — | 0 |",
+    ) &&
     markdown.contains("Detection is untested.") &&
     markdown.contains("<summary>Full replay report</summary>") &&
     markdown.contains("1 scored") &&

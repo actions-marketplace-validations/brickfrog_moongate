@@ -10,11 +10,17 @@ pub fn decode_response(
 ) -> JevResponse raise {
   let root = parse_strict(text, "API response")
   let obj = expect_object(root, "API response")
-  let model = expect_string(field(obj, "model", "API response"), "response model")
+  let model = expect_string(
+    field(obj, "model", "API response"),
+    "response model",
+  )
   if model.trim(chars=" \t\r\n").is_empty() {
     raise GateError("API response has an empty model field.")
   }
-  let usage = expect_object(field(obj, "usage", "API response"), "response usage")
+  let usage = expect_object(
+    field(obj, "usage", "API response"),
+    "response usage",
+  )
   for key, value in usage {
     match value {
       Json::Number(v, ..) =>
@@ -39,7 +45,9 @@ pub fn decode_response(
   for id in question_ids {
     match answers_obj.get(id) {
       None =>
-        raise GateError("API response is missing an answer for rule '\{sanitize_line(id)}'.")
+        raise GateError(
+          "API response is missing an answer for rule '\{sanitize_line(id)}'.",
+        )
       Some(value) => answers[id] = decode_choice_answer(value, id)
     }
   }
@@ -54,13 +62,19 @@ pub fn decode_response(
 fn decode_choice_answer(value : Json, id : String) -> ChoiceAnswer raise {
   let show = sanitize_line(id)
   let obj = expect_object(value, "answer for rule '\{show}'")
-  let kind = expect_string(field(obj, "type", "answer '\{show}'"), "answer type")
+  let kind = expect_string(
+    field(obj, "type", "answer '\{show}'"),
+    "answer type",
+  )
   if kind != "choice" {
     raise GateError(
       "Answer for rule '\{show}' has type '\{sanitize_line(kind)}', expected 'choice'.",
     )
   }
-  let choice = expect_string(field(obj, "choice", "answer '\{show}'"), "answer choice")
+  let choice = expect_string(
+    field(obj, "choice", "answer '\{show}'"),
+    "answer choice",
+  )
   if choice != label_violation &&
     choice != label_compliant &&
     choice != label_insufficient {
@@ -83,7 +97,10 @@ fn decode_choice_answer(value : Json, id : String) -> ChoiceAnswer raise {
     )
   }
   let read = fn(label : String) -> Double raise {
-    let v = expect_number(field(probs, label, "answer '\{show}' probabilities"), "probability")
+    let v = expect_number(
+      field(probs, label, "answer '\{show}' probabilities"),
+      "probability",
+    )
     if v.is_nan() || v.is_inf() || v < 0.0 || v > 1.0 {
       raise GateError(
         "Answer for rule '\{show}' has an out-of-range probability for '\{label}'.",
@@ -104,10 +121,13 @@ fn decode_choice_answer(value : Json, id : String) -> ChoiceAnswer raise {
     field(obj, "confidence", "answer '\{show}'"),
     "answer confidence",
   )
-  if confidence.is_nan() || confidence.is_inf() || confidence < 0.0 || confidence > 1.0 {
+  if confidence.is_nan() ||
+    confidence.is_inf() ||
+    confidence < 0.0 ||
+    confidence > 1.0 {
     raise GateError("Answer for rule '\{show}' has an out-of-range confidence.")
   }
-  let answer = { choice, p_violation, p_compliant, p_insufficient, confidence }
+  let answer = { choice, p_violation, p_compliant, p_insufficient, confidence, }
   let chosen = answer.probability_of(choice)
   if chosen < p_violation || chosen < p_compliant || chosen < p_insufficient {
     raise GateError(

@@ -1,5 +1,5 @@
 ///|
-let max_answers_bytes : Int = 8 * 1024 * 1024
+let max_answers_bytes : Int32 = 8 * 1024 * 1024
 
 ///|
 async fn load_answers(path : String) -> @core.Recordings {
@@ -27,7 +27,7 @@ async fn load_policy(
 async fn load_suite(
   path : String,
   policy : @core.Config,
-  comparison? : Bool = false,
+  comparison~ : Bool = false,
 ) -> @core.CaseSuite {
   let suite = @core.parse_suite(
     read_local_text(path, "Cases file"),

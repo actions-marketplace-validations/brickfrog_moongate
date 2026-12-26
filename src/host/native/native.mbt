@@ -5,9 +5,9 @@ async fn run_command(
   program : String,
   args : Array[String],
   env : Map[String, String],
-  timeout_ms~ : Int,
-  max_output_bytes~ : Int,
-) -> @host.CommandResult raise {
+  timeout_ms~ : Int32,
+  max_output_bytes~ : Int32,
+) -> @host.CommandResult {
   let cmd = @shell.Cmd(
     program,
     args,
@@ -16,7 +16,7 @@ async fn run_command(
     stdout=@shell.Redirect::Capture,
     stderr=@shell.Redirect::Capture,
   )
-  let output = try cmd.output(timeout_ms~, max_output_bytes~) catch {
+  let output = cmd.output(timeout_ms~, max_output_bytes~) catch {
     err => raise @host.HostError("Running '\{program}' failed: \{err}")
   }
   {
@@ -34,20 +34,20 @@ async fn post_json(
   path : String,
   headers : Array[(String, String)],
   body : String,
-  timeout_ms~ : Int,
-  max_response_bytes~ : Int,
-) -> @host.HttpResponse raise {
+  timeout_ms~ : Int32,
+  max_response_bytes~ : Int32,
+) -> @host.HttpResponse {
   let error = @host.HostError("Evaluation request timed out.")
   @async.with_timeout(timeout_ms, error~, async fn() {
     let table : Map[@http.CaseInsensitiveString, String] = Map([])
     for header in headers {
       table[@http.CaseInsensitiveString(header.0)] = header.1
     }
-    let client = try @http.Client(origin, trust=@tls.TrustedRoot::SystemRoot) catch {
+    let client = @http.Client(origin, trust=@tls.TrustedRoot::SystemRoot) catch {
       err => raise @host.HostError("Cannot reach the evaluation API: \{err}")
     }
     errdefer client.close()
-    let response = try client.post(path, body, extra_headers=table) catch {
+    let response = client.post(path, body, extra_headers=table) catch {
       err => raise @host.HostError("Evaluation request failed: \{err}")
     }
     let request_id = match
@@ -61,8 +61,11 @@ async fn post_json(
     let chunks : Array[Bytes] = []
     let mut total = 0
     while true {
-      let chunk = try client.read_some() catch {
-        err => raise @host.HostError("Reading the evaluation response failed: \{err}")
+      let chunk = client.read_some() catch {
+        err =>
+          raise @host.HostError(
+            "Reading the evaluation response failed: \{err}",
+          )
       }
       match chunk {
         None => break
@@ -82,13 +85,17 @@ async fn post_json(
       merged.blit_from_bytes(at, chunk, 0, chunk.length())
       at += chunk.length()
     }
-    { status: response.code, request_id, body: merged.unsafe_reinterpret_as_bytes() }
+    {
+      status: response.code,
+      request_id,
+      body: merged.unsafe_reinterpret_as_bytes(),
+    }
   })
 }
 
 ///|
 async fn path_kind(path : String) -> @host.PathKind {
-  let kind = try @fs.kind(path, follow_symlink=false) catch {
+  let kind = @fs.kind(path, follow_symlink=false) catch {
     _ => return @host.Missing
   }
   if kind == @fs.FileKind::Regular {
@@ -99,22 +106,22 @@ async fn path_kind(path : String) -> @host.PathKind {
 }
 
 ///|
-async fn file_size(path : String) -> Int64 raise {
-  try @fs.file_size(path) catch {
+async fn file_size(path : String) -> Int64 {
+  @fs.file_size(path) catch {
     err => raise @host.HostError("Cannot measure '\{path}': \{err}")
   }
 }
 
 ///|
-async fn read_file(path : String) -> Bytes raise {
-  try @fs.read_file(path).binary() catch {
+async fn read_file(path : String) -> Bytes {
+  @fs.read_file(path).binary() catch {
     err => raise @host.HostError("Cannot read '\{path}': \{err}")
   }
 }
 
 ///|
 async fn realpath(path : String) -> String {
-  try @fs.realpath(path) catch {
+  @fs.realpath(path) catch {
     _ => path
   }
 }
@@ -136,20 +143,20 @@ fn args() -> Array[String] {
 
 ///|
 async fn write_stdout(text : String) -> Unit {
-  try @stdio.stdout.write(text) catch {
+  @stdio.stdout.write(text) catch {
     _ => ()
   }
 }
 
 ///|
 async fn write_stderr(text : String) -> Unit {
-  try @stdio.stderr.write(text) catch {
+  @stdio.stderr.write(text) catch {
     _ => ()
   }
 }
 
 ///|
-fn exit(code : Int) -> Unit {
+fn exit(code : Int32) -> Unit {
   @sys.exit(code)
 }
 
@@ -157,10 +164,12 @@ fn exit(code : Int) -> Unit {
 /// The backend for this target.
 pub fn host() -> @host.Host {
   {
-    run_command: (program, args, env, timeout_ms, max_output_bytes) =>
-      run_command(program, args, env, timeout_ms~, max_output_bytes~),
-    post_json: (origin, path, headers, body, timeout_ms, max_response_bytes) =>
-      post_json(origin, path, headers, body, timeout_ms~, max_response_bytes~),
+    run_command: (program, args, env, timeout_ms, max_output_bytes) => {
+      run_command(program, args, env, timeout_ms~, max_output_bytes~)
+    },
+    post_json: (origin, path, headers, body, timeout_ms, max_response_bytes) => {
+      post_json(origin, path, headers, body, timeout_ms~, max_response_bytes~)
+    },
     path_kind: path => path_kind(path),
     file_size: path => file_size(path),
     read_file: path => read_file(path),

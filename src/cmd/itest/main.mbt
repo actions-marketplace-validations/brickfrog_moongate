@@ -23,10 +23,10 @@ async fn main {
     return
   }
   binary.val = path
-  if !(path.contains("/")) {
+  if !path.contains("/") {
     // A bare program name resolves through PATH; only a path can be checked.
     ()
-  } else if !(@fs.exists(path)) {
+  } else if !@fs.exists(path) {
     @stdio.stderr.write("binary not found: \{path}\n")
     @sys.exit(2)
     return

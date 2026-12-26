@@ -26,10 +26,10 @@ priv struct Assessment {
 /// responses, lacked the rule or could not prepare the evidence.
 #derive(ToJson)
 priv struct OutcomeComparison {
-  mut compared : Int
-  mut improved : Int
-  mut regressed : Int
-  mut unscored : Int
+  mut compared : Int32
+  mut improved : Int32
+  mut regressed : Int32
+  mut unscored : Int32
 }
 
 ///|
@@ -55,17 +55,17 @@ fn OutcomeComparison::add(
 /// fails overall. Pair by run number only within one shared recording.
 #derive(ToJson)
 priv struct RunComparison {
-  mut compared : Int
-  mut changed : Int
-  mut improved : Int
-  mut regressed : Int
+  mut compared : Int32
+  mut changed : Int32
+  mut improved : Int32
+  mut regressed : Int32
 }
 
 ///|
 #derive(ToJson)
 priv struct RunChange {
   rule : String
-  run : Int
+  run : Int32
   previous : String
   current : String
   expected : String
@@ -161,23 +161,23 @@ fn Assessment::describe(
 #derive(ToJson)
 priv struct RuleScore {
   thresholds : @core.ThresholdEvidence
-  mut selected : Int
-  mut scope_matched : Int
-  mut unscored : Int
-  mut scored : Int
-  mut runs : Int
-  mut mismatched : Int
-  mut repeated : Int
-  mut unstable : Int
-  mut violations : Int
-  mut caught : Int
-  mut wrong_passes : Int
-  mut clean : Int
-  mut interrupted : Int
-  mut false_alarms : Int
-  mut review : Int
-  mut sent_to_review : Int
-  mut insufficient_evidence : Int
+  mut selected : Int32
+  mut scope_matched : Int32
+  mut unscored : Int32
+  mut scored : Int32
+  mut runs : Int32
+  mut mismatched : Int32
+  mut repeated : Int32
+  mut unstable : Int32
+  mut violations : Int32
+  mut caught : Int32
+  mut wrong_passes : Int32
+  mut clean : Int32
+  mut interrupted : Int32
+  mut false_alarms : Int32
+  mut review : Int32
+  mut sent_to_review : Int32
+  mut insufficient_evidence : Int32
 }
 
 ///|
@@ -382,11 +382,11 @@ fn Plan::assess(
   entry : @core.ReplayCase,
   scope : Map[String, @core.Scope],
   answers : @core.Recordings,
-  minimum : Int,
+  minimum : Int32,
   scores : Map[String, RuleScore],
 ) -> Map[String, Assessment] raise {
   let results : Map[String, Assessment] = Map([])
-  let digests : Map[Int, String] = Map([])
+  let digests : Map[Int32, String] = Map([])
   for item in self.items {
     let id = item.rule.id
     guard item.route is Ready(index) else { continue }
